@@ -1,0 +1,86 @@
+{
+ "fovea2_8": {
+  "info_stub_vs_gap": 1.0,
+  "info_armwin_vs_handwin": 1.0,
+  "transfer": {
+   "stub": 0.006295614338060756,
+   "gap": 0.00815871595059015,
+   "armwin": 0.8085704436940102,
+   "handwin": 0.6989608916516195,
+   "FB": 0.9981061630715388,
+   "DH": 0.003467900054734141
+  },
+  "transfer_stub_minus_gap": -0.0018631016125293942,
+  "transfer_arm_minus_hand": 0.10960955204239076
+ },
+ "fovea2_32": {
+  "info_stub_vs_gap": 1.0,
+  "info_armwin_vs_handwin": 1.0,
+  "transfer": {
+   "stub": 0.005546443645263398,
+   "gap": 0.00675069845228093,
+   "armwin": 0.8360362993629729,
+   "handwin": 0.7266832539956514,
+   "FB": 0.9980620430739201,
+   "DH": 0.003443725103904071
+  },
+  "transfer_stub_minus_gap": -0.0012042548070175319,
+  "transfer_arm_minus_hand": 0.10935304536732149
+ },
+ "scene_8": {
+  "info_stub_vs_gap": 1.0,
+  "info_armwin_vs_handwin": 1.0,
+  "transfer": {
+   "stub": 0.006595494862383346,
+   "gap": 0.007829582243338403,
+   "armwin": 0.5238617439644762,
+   "handwin": 0.40682452977675637,
+   "FB": 0.9979524267708326,
+   "DH": 0.003239917958098705
+  },
+  "transfer_stub_minus_gap": -0.0012340873809550575,
+  "transfer_arm_minus_hand": 0.11703721418771978
+ },
+ "scene_32": {
+  "info_stub_vs_gap": 1.0,
+  "info_armwin_vs_handwin": 1.0,
+  "transfer": {
+   "stub": 0.0061241458576279245,
+   "gap": 0.009163122889477644,
+   "armwin": 0.44458389819563326,
+   "handwin": 0.3414468435952856,
+   "FB": 0.998040943358788,
+   "DH": 0.0034366037726420496
+  },
+  "transfer_stub_minus_gap": -0.003038977031849719,
+  "transfer_arm_minus_hand": 0.10313705460034767
+ },
+ "both_8": {
+  "info_stub_vs_gap": 1.0,
+  "info_armwin_vs_handwin": 1.0,
+  "transfer": {
+   "stub": 0.0037198339676558917,
+   "gap": 0.0050364871535258865,
+   "armwin": 0.6634271153980877,
+   "handwin": 0.5280468374746415,
+   "FB": 0.9988981540349948,
+   "DH": 0.001920426841313213
+  },
+  "transfer_stub_minus_gap": -0.0013166531858699948,
+  "transfer_arm_minus_hand": 0.1353802779234462
+ },
+ "both_32": {
+  "info_stub_vs_gap": 1.0,
+  "info_armwin_vs_handwin": 1.0,
+  "transfer": {
+   "stub": 0.0032887876723171052,
+   "gap": 0.004542826191795675,
+   "armwin": 0.6772686630121875,
+   "handwin": 0.5402078227021666,
+   "FB": 0.998903726668933,
+   "DH": 0.0018996297786796033
+  },
+  "transfer_stub_minus_gap": -0.0012540385194785694,
+  "transfer_arm_minus_hand": 0.13706084031002086
+ }
+}
