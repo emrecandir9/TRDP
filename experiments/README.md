@@ -1,5 +1,5 @@
 # Exploratory: an unsupervised STDP comparison model on the index-finger dataset
-
+ 
 **Status: exploratory, after the freeze.** Everything in this folder was run after `freeze-2026-11-11`
 and after the held-out evaluation was scored. None of it enters the frozen evaluation, its criteria or its
 result. Nothing outside this folder was changed.
