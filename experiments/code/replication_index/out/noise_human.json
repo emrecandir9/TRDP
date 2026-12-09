@@ -1,0 +1,83 @@
+{
+ "FDI": {
+  "sd_part": 0.6609341480637227,
+  "sd_slope": 0.09827197495590848,
+  "r_part_slope": -0.14799119456224188,
+  "sd_block": 0.3748869085025413,
+  "sd_trial": 0.5341025777259639,
+  "log_mov_effect": {
+   "FB": 0.1537204518133424,
+   "UL": 0.12522030733840045,
+   "DH": -0.013651204180385401
+  },
+  "log_mov_effect_se": 0.030153537709508946,
+  "static_mV": {
+   "FB": 1.1245043972385773,
+   "UL": 1.1313869004732304,
+   "DH": 1.058314211889359
+  },
+  "shape": {
+   "skew": -0.893242636381105,
+   "excess_kurtosis": 2.2347769837098497,
+   "t_df": 5.364170764819973,
+   "frac_beyond_3sd": 0.011008522727272728,
+   "normal_expect_beyond_3sd": 0.0027
+  }
+ },
+ "ADM": {
+  "sd_part": 0.7373526441927863,
+  "sd_slope": 0.11131622897185732,
+  "r_part_slope": -0.11488132755566524,
+  "sd_block": 0.3479888940476756,
+  "sd_trial": 0.5931065860740736,
+  "log_mov_effect": {
+   "FB": 0.07136650777681408,
+   "UL": 0.07712462141104705,
+   "DH": -0.00862230494770412
+  },
+  "log_mov_effect_se": 0.03369725401088545,
+  "static_mV": {
+   "FB": 0.6186798151510289,
+   "UL": 0.6523934321729951,
+   "DH": 0.5996191181722926
+  },
+  "shape": {
+   "skew": -0.7278497508430017,
+   "excess_kurtosis": 2.0784628309963358,
+   "t_df": 5.581899843891662,
+   "frac_beyond_3sd": 0.009383852691218131,
+   "normal_expect_beyond_3sd": 0.0027
+  }
+ },
+ "cross_muscle": {
+  "r_participant": 0.6809680072312965,
+  "r_block": 0.7599728770453207,
+  "r_trial_equal_count_cells": 0.4829712863583064,
+  "n_trial_pairs": 2743,
+  "note": "r_trial is a sketch: pulse pairing not guaranteed"
+ },
+ "exclusions": {
+  "below_50uV": 0.00824468085106383,
+  "beyond_2sd": 0.037677304964539006,
+  "total": 0.045921985815602834,
+  "below_50uV_by_muscle": {
+   "FDI": 0.0,
+   "ADM": 0.01646600566572238
+  },
+  "design_rows": 11520,
+  "deposited_rows": 11280
+ },
+ "assumed_before": {
+  "sd_part": 0.3,
+  "sd_slope": 0.0,
+  "sd_block": 0.0,
+  "sd_trial": 0.35,
+  "r_part": 1.0,
+  "r_block": 0.0,
+  "r_trial": 0.0,
+  "FDI_mV": 1.5,
+  "ADM_mV": 0.75,
+  "g": 0.3
+ },
+ "source": "osf.io/473wg MEPs_amplitude.csv"
+}

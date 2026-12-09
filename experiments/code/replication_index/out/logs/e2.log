@@ -1,0 +1,8 @@
+v0       a by display: full_b=0.77 upper_=0.78 detach=0.77 detach=0.71 hand_s=0.74 hand_g=0.71 window=0.73 window=0.73 scramb=0.73 occlud=0.76 hand_o=0.70 | m mv/st DH,FB: 1.00 0.00 0.62 0.00
+v1       a by display: full_b=0.85 upper_=0.84 detach=0.00 detach=0.74 hand_s=0.07 hand_g=0.17 window=0.64 window=0.59 scramb=0.69 occlud=0.81 hand_o=0.63 | m mv/st DH,FB: 1.00 0.00 0.62 0.00
+v1_rand  a by display: full_b=0.81 upper_=0.84 detach=0.27 detach=0.84 hand_s=0.41 hand_g=0.39 window=0.73 window=0.67 scramb=0.69 occlud=0.81 hand_o=0.58 | m mv/st DH,FB: 0.92 0.06 0.89 0.06
+v1_shuf  a by display: full_b=0.68 upper_=0.72 detach=0.68 detach=0.67 hand_s=0.67 hand_g=0.69 window=0.68 window=0.68 scramb=0.68 occlud=0.67 hand_o=0.66 | m mv/st DH,FB: 0.50 0.50 0.48 0.50
+oracle   a by display: full_b=1.00 upper_=1.00 detach=0.00 detach=0.00 hand_s=0.00 hand_g=0.00 window=0.00 window=0.00 scramb=0.00 occlud=0.00 hand_o=0.00 | m mv/st DH,FB: 1.00 0.00 1.00 0.00
+rule     a by display: full_b=1.00 upper_=1.00 detach=0.00 detach=0.82 hand_s=0.99 hand_g=0.00 window=0.98 window=0.00 scramb=0.16 occlud=0.00 hand_o=0.00 | m mv/st DH,FB: 1.00 0.00 0.62 0.00
+v1       a by display: full_b=0.90 upper_=0.92 detach=0.01 detach=0.73 hand_s=0.10 hand_g=0.42 window=0.63 window=0.64 scramb=0.72 occlud=0.86 hand_o=0.66 | m mv/st DH,FB: 1.00 0.00 0.62 0.00
+v1       a by display: full_b=0.87 upper_=0.92 detach=0.00 detach=0.65 hand_s=0.10 hand_g=0.25 window=0.44 window=0.40 scramb=0.73 occlud=0.90 hand_o=0.70 | m mv/st DH,FB: 1.00 0.00 0.62 0.00

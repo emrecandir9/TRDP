@@ -1,0 +1,37 @@
+comparison                   paper  human paired
+FDI movement effect, FB          1     1  (p 0.000)
+FDI movement effect, UL          1     1  (p 0.001)
+FDI movement effect, DH          0     0  (p 0.595)
+ADM movement effect, FB          0     0  (p 0.344)
+ADM movement effect, UL          1     0  (p 0.136)
+ADM movement effect, DH          0     0  (p 0.674)
+FDI moving: FB - DH              1     1  (p 0.005)
+FDI moving: UL - DH              1     1  (p 0.005)
+FDI moving: UL - FB              0     0  (p 0.725)
+ADM moving: FB - DH              0     0  (p 0.706)
+ADM moving: UL - DH              1     0  (p 0.127)
+ADM moving: UL - FB              1     0  (p 0.443)
+FDI static: FB - DH              1     0  (p 0.413)
+FDI static: UL - DH              1     0  (p 0.215)
+FDI static: UL - FB              0     0  (p 0.986)
+ADM static: FB - DH              0     0  (p 0.785)
+ADM static: UL - DH              0     0  (p 0.760)
+ADM static: UL - FB              0     0  (p 0.648)
+human paired verdicts agree with paper on 13/18
+oracle_gated_g0.465_s0.0         match human-paired 16.28/18 | match paper (paired test) 13.62/18
+v1_gated_g0.465_s0.0             match human-paired 16.56/18 | match paper (paired test) 13.18/18
+v1_gated_g0.465_s0.4             match human-paired 15.46/18 | match paper (paired test) 12.96/18
+v1_clip_gated_g0.465_s0.0        match human-paired 16.40/18 | match paper (paired test) 13.30/18
+v1_low_gated_g0.465_s0.0         match human-paired 16.44/18 | match paper (paired test) 13.30/18
+rule_gated_g0.465_s0.0           match human-paired 16.26/18 | match paper (paired test) 13.60/18
+v1_rand_gated_g0.465_s0.0        match human-paired 16.00/18 | match paper (paired test) 11.98/18
+v0_gated_g0.465_s0.0             match human-paired 14.72/18 | match paper (paired test) 10.04/18
+v1_additive_g0.465_s0.0          match human-paired 14.96/18 | match paper (paired test) 11.74/18
+v1_embodiment_g0.465_s0.0        match human-paired 13.62/18 | match paper (paired test) 12.48/18
+v1_resonance_g0.465_s0.0         match human-paired 14.86/18 | match paper (paired test) 10.14/18
+v1_shuf_gated_g0.465_s0.0        match human-paired 13.46/18 | match paper (paired test) 8.82/18
+v1_gated_g0.3_s0.0               match human-paired 15.98/18 | match paper (paired test) 12.00/18
+v1_strict_gated_g0.197_s0.0      match human-paired 15.96/18 | match paper (paired test) 11.28/18
+oracle_strict_gated_g0.197_s0.0  match human-paired 16.30/18 | match paper (paired test) 11.62/18
+v1_low_strict_gated_g0.197_s0.0  match human-paired 15.98/18 | match paper (paired test) 11.30/18
+v1_rand_strict_gated_g0.197_s0.0 match human-paired 15.42/18 | match paper (paired test) 10.74/18

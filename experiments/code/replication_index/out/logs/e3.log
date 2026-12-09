@@ -1,0 +1,16 @@
+v1_resonance_g0.3_cv0.35_s0.0: Table2 9.45/11 | pairs 11.45/18 | ratio 2.40/10 | cells -0.47 1.10 -0.46 0.90 -0.47 0.47
+v1_embodiment_g0.3_cv0.35_s0.0: Table2 8.70/11 | pairs 12.80/18 | ratio 4.70/10 | cells 1.00 1.00 0.98 1.00 0.00 -0.00
+rule_gated_g0.3_cv0.35_s0.0: Table2 10.50/11 | pairs 14.45/18 | ratio 9.75/10 | cells 0.51 1.03 0.51 0.97 0.00 -0.00
+oracle_gated_g0.3_cv0.35_s0.0: Table2 10.60/11 | pairs 14.55/18 | ratio 9.65/10 | cells 0.49 1.00 0.49 1.00 0.00 -0.00
+oracle_embodiment_g0.3_cv0.35_s0.0: Table2 8.60/11 | pairs 12.80/18 | ratio 4.80/10 | cells 0.99 1.00 1.00 1.00 0.00 -0.00
+v1_low_gated_g0.3_cv0.35_s0.0: Table2 10.70/11 | pairs 14.60/18 | ratio 9.50/10 | cells 0.49 1.01 0.52 0.99 0.00 -0.00
+oracle_graded_half_g0.3_cv0.35_s0.0: Table2 9.05/11 | pairs 17.55/18 | ratio 9.65/10 | cells 0.49 1.00 0.49 1.00 0.00 -0.00
+v1_additive_g0.3_cv0.35_s0.0: Table2 10.40/11 | pairs 13.50/18 | ratio 5.30/10 | cells 0.36 1.04 0.35 0.96 -0.19 0.19
+v0_gated_g0.3_cv0.35_s0.0: Table2 9.10/11 | pairs 11.45/18 | ratio 1.50/10 | cells -0.43 1.07 -0.43 0.93 -0.51 0.51
+v1_clip_gated_g0.3_cv0.35_s0.0: Table2 10.60/11 | pairs 14.55/18 | ratio 9.65/10 | cells 0.50 1.03 0.52 0.97 0.01 -0.01
+oracle_additive_g0.3_cv0.35_s0.0: Table2 9.70/11 | pairs 13.55/18 | ratio 3.35/10 | cells 0.33 1.00 0.33 1.00 -0.32 0.32
+v1_rand_gated_g0.3_cv0.35_s0.0: Table2 10.60/11 | pairs 13.80/18 | ratio 6.40/10 | cells 0.37 0.98 0.42 1.02 -0.08 0.08
+v1_gated_g0.3_cv0.35_s0.0: Table2 10.65/11 | pairs 14.50/18 | ratio 9.60/10 | cells 0.51 1.03 0.50 0.97 0.00 -0.00
+v1_shuf_gated_g0.3_cv0.35_s0.0: Table2 7.80/11 | pairs 9.30/18 | ratio 0.50/10 | cells 0.63 0.08 0.84 1.92 0.06 -0.06
+v1_graded_half_g0.3_cv0.35_s0.0: Table2 9.85/11 | pairs 16.30/18 | ratio 9.60/10 | cells 0.51 1.03 0.50 0.97 0.00 -0.00
+oracle_resonance_g0.3_cv0.35_s0.0: Table2 8.80/11 | pairs 10.15/18 | ratio 1.40/10 | cells -0.97 1.00 -0.96 1.00 -0.97 0.97
