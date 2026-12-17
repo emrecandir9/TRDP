@@ -17,9 +17,9 @@ import pandas as pd
 
 from common import encode, train_layer, evidence, auc, simulate, make_pool  # noqa: F401,E402
 
-# Root of Emre's TRDP repository (this folder sits at <repo>/exploratory/stdp_index/code/replication_index).
+# Root of Emre's TRDP repository (this folder sits at <repo>/experiments/code/replication_index).
 # Needs output/features/ and output/handview/ from the data share; override with TRDP_ROOT if they live elsewhere.
-TRDP = os.environ.get("TRDP_ROOT", os.path.abspath(os.path.join(HERE, *[".."] * 4)))
+TRDP = os.environ.get("TRDP_ROOT", os.path.abspath(os.path.join(HERE, *[".."] * 3)))
 OUT = os.path.join(HERE, "out")
 os.makedirs(OUT, exist_ok=True)
 COND_ORDER = ["full_body", "upper_limb", "detached_hand_silhouette", "detached_hand", "hand_stub", "hand_gap_stub",
