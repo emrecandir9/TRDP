@@ -9,7 +9,7 @@ This folder ports the unsupervised STDP model from the thumb dataset (TRDP2) to 
 (`output/features/features.npz`, manifest hash as in `config/freeze.json`) and compares the model with
 the frozen evaluation at commit `9468224` (12 November 2026).
 
-The full write-up is [`report/report.pdf`](report/report.pdf), with its source in [`report/report.md`](report/report.md),
+The full write-up is [`report/report.md`](report/report.md) (the PDF build is not in Git),
 dated 19 November 2026.
 
 ## Main results
@@ -52,7 +52,7 @@ code/
       out/                            foveated results (JSON)
     out/                              all other results: JSON summaries, participants_*.npz, logs/
 report/
-  report.md, report.pdf               the write-up (19 November 2026)
+  report.md                           the write-up (19 November 2026)
   figures.py, fig1–fig6 *.png         figures, rebuilt from the saved results
 ```
 
@@ -65,7 +65,7 @@ The base environment is enough (`requirements.txt`: numpy, pandas, scipy, statsm
 matplotlib). No GPU is needed. Run the scripts from `code/`:
 
 ```bash
-cd exploratory/stdp_index/code
+cd experiments/code
 python replication_index/e1_index.py --jobs 22
 python replication_index/summarise_e1.py
 python replication_index/e2_index.py

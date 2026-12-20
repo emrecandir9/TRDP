@@ -1,0 +1,1202 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   Final report, Tutored Research and Development Project (TRDP), IEEE conference template.
+%   Figures: report/final/fig_*.py (run from report/final with the repository's .venv).
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[letterpaper, 10 pt, conference]{ieeeconf}
+
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{textcomp}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xurl}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\CFDI}{C_{\mathrm{FDI}}}
+\newcommand{\D}{\Delta}
+
+\title{\LARGE \bf Effects of Generated Motion Visual Stimuli on a Motor Center in Silico}
+
+\author{Sneha Chaudhary and Muhammed Emre Candir \\ Supervisors: Prof. Cserey Gy\"orgy G\'abor and Bal\'azs R\'ozsa}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{headings}
+\pagestyle{headings}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{abstract}
+Observing a finger movement increases the motor-evoked potentials (MEPs) of the muscle that performs it.
+Matamala-Gomez et al.\ reported that in virtual reality this facilitation of the first dorsal interosseous
+(FDI) muscle appears when the moving hand is connected to an arm, with or without the rest of the body, and
+is absent when the hand is detached. We asked whether a spiking visuomotor model that receives frozen
+features of general-purpose image encoders reproduces this display dependence, and what it needs to do so.
+We generated 480 stimulus families (24 appearance variants of 20 synthetic identities), re-derived the human
+target from the deposited single trials with participants as the unit, and fixed the success criteria before
+a single evaluation on held-out identities. Without training, pixels and encoder features showed the reverse
+of the human pattern. A spiking network trained on full-body images and gated by forearm continuity, computed
+from segmentation masks, met the declared decision rule. Its upper-limb facilitation, the one prediction the
+design did not build in, was 0.91--0.96 of the full-body effect (human 0.77 [0.34, 1.78]), and it was the
+same without the gate. With the OpenCLIP encoder the ungated network failed only on the detached hand, and
+gates based on visible area, a learned attachment estimate or low-level salience met the same criteria. In
+exploratory analyses, the accounts made different predictions only for matched control displays, for which
+no human data exist; an unsupervised model trained with spike-timing-dependent plasticity also failed to
+separate connection on them; and simulations with noise estimated from the deposited trials gave 35--68\%
+false positives at a nominal 5\% level for the reference study's trial-level comparisons between displays.
+\end{abstract}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{INTRODUCTION}
+
+Watching another person act changes the excitability of the observer's motor system. When transcranial
+magnetic stimulation (TMS) is applied over the primary motor cortex during action observation, the
+motor-evoked potentials (MEPs) recorded from the muscles that would perform the observed action are larger
+than during control conditions such as observing an object \cite{fadiga1995}. Matamala-Gomez et al.\ \cite{matamala2025} asked whether this facilitation
+depends on how the observed hand relates to a body. Thirty-two participants wore a head-mounted display and
+saw, from a first-person perspective, a virtual left hand in three displays: connected to a full body (FB),
+connected to an upper limb without the trunk (UL), or detached from any body (DH). In each trial a static hand
+was followed either by the same static frame or by a frame in which the index finger was abducted, and a TMS
+pulse was delivered 250\,ms after the onset of the second frame. MEPs of the first dorsal interosseous (FDI),
+the muscle that abducts the index finger, increased with the observed movement in the full-body and
+upper-limb displays but not in the detached-hand display. The abductor digiti minimi (ADM), which the
+movement does not involve, served as a control muscle.
+
+This report describes a two-semester project that asked whether this display dependence can be reproduced
+in silico, and what a model needs to reproduce it. The model sees the images a participant would
+see. Frozen general-purpose image encoders (OpenCLIP \cite{ilharco2021openclip,cherti2023} and DINOv2
+\cite{oquab2024}) turn each image into a feature vector, and a spiking network maps these features onto two
+motor populations, one associated with FDI and one with ADM. A brief current pulse into the motor
+populations takes the place of the TMS pulse. A model with one free parameter per display could fit three
+numbers, so a fit alone would say little. We therefore asked two narrower questions: does the pattern follow
+from image features and a visuomotor mapping learned from full-body views, or does it need an explicit signal
+of the hand's connection to the body; and can the paper's three displays tell such accounts apart?
+
+The objectives were:
+\begin{enumerate}
+\item to build a stimulus set with the paper's three displays and matched control displays, in which the
+hand and its movement are pixel-identical across displays;
+\item to re-derive the human target from the deposited single trials of the reference study, with
+participants as the unit of analysis;
+\item to measure, without any training, whether pixels and encoder features already carry the human pattern;
+\item to train spiking networks under several context hypotheses and score them once, on held-out
+identities, against criteria fixed beforehand;
+\item to test, on the same images and after the evaluation, an unsupervised spiking model trained with
+spike-timing-dependent plasticity (STDP) (exploratory).
+\end{enumerate}
+
+Section~\ref{Preliminaries} introduces the tools, Section~\ref{Related Work} the related work,
+Section~\ref{Proposed approach} the stimuli, the human target, the models and the evaluation protocol, and
+Section~\ref{Experimental study} the results. Section~\ref{Conclusions} summarises what was learned and what
+remains open.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{PRELIMINARIES AND TOOLS}\label{Preliminaries}
+
+\subsection{Image generation and segmentation}
+The stimuli were generated with Stable Diffusion XL (SDXL) \cite{podell2024}, a latent diffusion model
+\cite{rombach2022} that iteratively denoises an image in the latent space of an autoencoder, conditioned on a
+text prompt. The weight of the text condition is set by the classifier-free guidance scale (CFG)
+\cite{ho2021cfg}. ControlNet \cite{zhang2023controlnet} adds a trainable copy of the denoiser's encoder that
+receives a spatial condition. We used Canny edge maps \cite{canny1986} of a reference image as that
+condition, so that the generated scene keeps the reference geometry; the control scale sets its weight and
+the control end the fraction of denoising steps during which it acts. Sampling used the multistep
+DPM-Solver++ \cite{lu2022dpmsolver} with the noise levels of Karras et al.\ \cite{karras2022}. Inpainting
+regenerates only the pixels inside a mask; its strength sets how far the masked region may move from its
+input. The models were run with the diffusers library \cite{diffusers}. Hand and forearm masks were computed
+with SAM-HQ \cite{ke2023samhq}, a variant of the Segment Anything model \cite{kirillov2023sam} with more
+precise boundaries.
+
+\subsection{Image encoders}
+Each frame was encoded by two frozen vision transformers \cite{dosovitskiy2021}. OpenCLIP ViT-bigG-14
+\cite{ilharco2021openclip,cherti2023} was trained with a contrastive image--text objective
+\cite{radford2021} on the LAION-2B subset of LAION-5B \cite{schuhmann2022} and gives a 1,280-dimensional
+embedding. DINOv2 ViT-L/14 \cite{oquab2024} was trained on images alone by self-distillation; we used its
+1,024-dimensional summary (class) token and the mean of its patch tokens. The 2048-px frames were resized to
+224\,px without a centre crop, so the whole scene entered each encoder. OpenCLIP was the primary encoder and
+the two DINOv2 feature types served as secondary encoders.
+
+\subsection{Spiking neurons and surrogate-gradient training}
+All neurons of the main model are current-based leaky integrate-and-fire (LIF) units
+\cite{gerstner2014} simulated with a time step $\Delta t = 1$\,ms:
+\begin{align}
+I[t] &= \alpha I[t-1] + s\,(W x[t] + b + \sigma\xi[t]),\\
+U[t] &= \beta U[t-1] + I[t] - \theta S[t-1],\\
+S[t] &= H(U[t] - \theta),
+\end{align}
+with synaptic and membrane decay factors $\alpha = e^{-\Delta t/\tau_{\mathrm{syn}}}$ and
+$\beta = e^{-\Delta t/\tau_{\mathrm{mem}}}$, threshold $\theta = 1$, reset by subtraction, Gaussian input
+noise $\xi$, Heaviside step $H$ and input scale $s = (1-\alpha)(1-\beta)$, so that a constant input $x$
+settles the membrane potential at $x$. Networks were trained by backpropagation through time, with the
+derivative of $H$ replaced by that of a fast sigmoid, $1/(1+k|U-\theta|)^2$ with $k = 25$
+\cite{zenke2018superspike,neftci2019}, using snnTorch \cite{eshraghian2023} and the Adam optimiser
+\cite{kingma2015}.
+
+\subsection{Spike-timing-dependent plasticity}
+In STDP a synapse is strengthened when its input spike precedes the postsynaptic spike and weakened when
+the order is reversed \cite{bi1998}. Combined with competition between neurons, this rule learns features
+without labels \cite{masquelier2007,diehl2015}; Diehl and Cook added adaptive thresholds so that no single
+neuron dominates the competition \cite{diehl2015}. Analogue inputs are converted into first-spike
+latencies with a bank of Gaussian receptive fields per input dimension \cite{bohte2002}.
+
+\subsection{Statistics}
+Human effects were computed per participant and tested with a two-sided paired $t$ test, checked with the
+Wilcoxon signed-rank test \cite{wilcoxon1945}, with 95\% percentile bootstrap intervals over participants
+\cite{efron1993} and Holm correction within families of tests \cite{holm1979}. Trials of one participant
+are not independent observations \cite{aarts2014}; we therefore test participant means, a summary-statistics
+approach to this dependence. Model effects were summarised with a two-level hierarchical bootstrap
+\cite{saravanan2020}: identities are resampled first, then network initialisations within each drawn
+identity.
+
+\subsection{Software and hardware}
+The code is written in Python with PyTorch \cite{paszke2019}, snnTorch, open\_clip, diffusers,
+scikit-learn \cite{pedregosa2011} and statsmodels \cite{seabold2010}, with pinned versions and 192 unit tests
+that run without data or GPU. In the first semester images were generated on Kaggle instances with an NVIDIA
+Tesla P100 (16\,GB). In the second semester features and training ran on laboratory computers with NVIDIA
+RTX 4000 Ada GPUs (20\,GB), with up to 20 networks trained in one stacked process, and the held-out
+evaluation was spread over six of these computers. The STDP model runs on CPU with NumPy. The code is
+public at \url{https://github.com/emrecandir9/TRDP}; images and the human deposit are kept outside version
+control.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{RELATED WORK}\label{Related Work}
+
+\subsection{Action observation and corticospinal excitability}
+Fadiga et al.\ \cite{fadiga1995} showed that observing grasping and arm movements increases the MEPs of the
+muscles involved in the observed action. In macaques, a subset of corticospinal neurons in premotor and
+primary motor cortex changes its firing during action observation while the muscles remain silent
+\cite{kraskov2009,vigneswaran2013}. Observation thus modulates corticospinal output without producing
+movement. In action-observation studies MEPs are recorded with the muscle relaxed, so that a change reflects
+excitability rather than contraction. The size of an MEP depends on the state of the corticospinal pathway at
+the time of the pulse; its input--output curve is sigmoidal, and its slope and plateau rise with the level of
+tonic voluntary contraction \cite{devanne1997}. A model readout of observation-induced
+facilitation must therefore measure excitability without driving the motor output.
+
+\subsection{Body continuity and ownership}
+Seeing a rubber hand stroked in synchrony with one's own hidden hand can make it feel like part of the body
+\cite{botvinick1998}, and the illusion depends on whether the fake hand is compatible with one's own body
+\cite{tsakiris2005}. In virtual reality, a hand shown disconnected from the body elicits weaker ownership
+than a connected one \cite{perezmarcos2012}, and a virtual body with a missing wrist reduces both reported
+ownership and skin-conductance responses to a threat \cite{tieri2015}. Matamala-Gomez et al.\
+\cite{matamala2025} extended this manipulation to motor excitability during action observation and reported
+that ownership and disownership ratings mediated the display effect on MEPs.
+
+\subsection{Models of observation-induced motor responses}
+Computational accounts of mirror-like responses range from models of grasp recognition to accounts in which
+the mapping from seen to performed actions is learned from correlated sensory and motor experience
+\cite{oztop2013}. The associative account holds that such responses arise from sensorimotor learning
+\cite{heyes2001,cook2014}, and training that pairs observed and performed actions can reconfigure them
+\cite{catmur2007}. In our model a visuomotor mapping is learned from full-body first-person views of the
+moving finger, following this account. To our knowledge, no model has addressed how the body context of an
+observed hand changes motor facilitation.
+
+\subsection{Pretrained networks as visual front ends}
+Networks trained on image tasks predict responses in the primate ventral visual stream better than earlier
+models \cite{yamins2016}. This motivates a pretrained front end but does not validate one: the encoders used
+here were neither trained nor tested on action observation, and we make no claim that their features
+correspond to the visual input of the human motor system. Networks that differ only in their random
+initialisation can differ in their internal representations \cite{mehrer2020}, so every configuration in
+this project was trained from several initialisations and evaluated as a population of networks.
+
+\subsection{Methodological practice}
+Selecting or tuning analyses on the data used for testing inflates effects \cite{kriegeskorte2009},
+cross-validation on small samples gives wide error bars \cite{varoquaux2018}, and fixing hypotheses and
+analyses before the data are seen separates confirmatory from exploratory results \cite{nosek2018}. These
+points shaped the protocol of Section~\ref{sec:protocol}: identities held out from training, criteria fixed
+before the evaluation, one evaluation, and post hoc analyses labelled exploratory.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{PROPOSED APPROACH}\label{Proposed approach}
+
+\subsection{First-semester groundwork and corrections}\label{sec:semester1}
+In the first semester we tuned the image-generation pipeline in six experiments on a single reference
+image, a top-down view of an arm resting on a desk, and then generated a pilot dataset and analysed it.
+Table~\ref{tab:semester1} lists the choices that the final pipeline kept and the evidence for each. Two results of that semester were corrected. The first
+dataset showed thumb abduction, whereas the reference study showed abduction of the index finger and took
+FDI, its prime mover, as the target muscle; all stimuli were therefore rebuilt with index-finger movement.
+The first-semester representational similarity analysis \cite{kriegeskorte2008} computed $p$-values that
+treated the 15 off-diagonal entries of a $6\times6$ dissimilarity matrix as independent observations.
+Entries that share a condition are dependent, so these $p$-values were invalid; that analysis is not used
+here.
+
+\begin{table}[t]
+\caption{Generation choices kept from the first semester. Boundary F-score and Chamfer distance compare
+the edges of the control map with those of the generated image; CLIP score measures the agreement between
+image and prompt.}
+\label{tab:semester1}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{1.55cm}L{1.75cm}L{4.3cm}@{}}
+\toprule
+Decision & Kept & Evidence (first semester) \\
+\midrule
+Base model & SDXL & Without control, neither model matched the top-down arm-on-desk composition, but
+SDXL came closest on visual inspection (Stable Diffusion 1.5 at 768\,px placed a person in a conventional
+pose); CLIP scores were nearly equal (28.22 and 28.29). \\
+Conditioning & Canny ControlNet & Of five control types on SDXL (three seeds), Canny had the highest CLIP
+score (31.5) and, of the two edge-based types, the better boundary F-score (0.66 vs.\ 0.63) and Chamfer
+distance (0.006 vs.\ 0.024); pose and segmentation maps failed on the first-person view. \\
+Checkpoint & RealVisXL V4.0 & Of nine checkpoints under Canny control, chosen for its balance of boundary
+F-score (0.460), CLIP score (27.24) and photorealistic hands on visual inspection. \\
+Control & Canny only & Adding depth control lowered the boundary F-score by 0.02--0.07 and the CLIP score
+by 0.6--1.1, and took about 33\% longer. \\
+Sampling & Fixed settings & CFG 4.0, control scale 0.9, control end 0.8, DPM++ 2M Karras, 30 steps,
+chosen in one-at-a-time sweeps mainly on structural fidelity. \\
+Resolution & 2048\,px & SDXL image-to-image refinement gave the largest boundary F-score gain (+0.113) of
+seven upscalers; the final pipeline enlarges with Lanczos interpolation instead, so that approved anatomy is
+not regenerated. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Stimulus set}\label{sec:stimuli}
+
+\emph{Source pairs.} Twenty synthetic identities (ten female and ten male in appearance) were generated, each
+a seated adult seen from above with the left forearm and hand resting palm down on a wooden desk. Each
+identity is a pair of frames, static (A) and movement (B), that differ only in the index finger, which is
+abducted by 10.5$^\circ$--24.7$^\circ$ (median 18.3$^\circ$). The appearance was generated by text-to-image
+synthesis with RealVisXL V4.0 and Canny ControlNet at 1024\,px (settings of Table~\ref{tab:semester1}) and
+enlarged to 2048\,px with Lanczos interpolation. The hand was segmented with SAM-HQ and corrected by hand,
+the desk under the hand was reconstructed with an object-removal model \cite{zhao2025objectclear}, and the
+hand was repaired by local inpainting shared by both frames. In pilot trials a learned hand-reposing model
+altered the bend, nails and shading of the hand and under-opened the index finger, and image-editing models
+changed protected pixels or added visible noise. The movement frame was therefore made geometrically. The
+index finger was rotated rigidly about its knuckle, a harmonic piecewise-affine mesh warp blended the finger
+root into the hand, and a bounded inpainting step repaired the finger edge and the web between index and thumb. Clothing was corrected with a built-in image editor whose model and seed are not
+exposed; those edits survive only as the final pixels. Each pair was accepted after visual review by one of
+us.
+
+\emph{Appearance variants.} Only the desk was regenerated, so that appearance varied while the hand, the arm
+and the movement stayed fixed. For each identity, four wood types (beech, oak, maple, birch) and two seeds
+gave 160 SDXL inpainting runs (40 nominal steps at strength 0.4, CFG 3.5, control scale 0.65, control end
+0.9). Each new desk was blended into both frames through a soft mask that protected the hand, the region of
+the finger movement with a guard band, a corridor along the arm, the top of the image and everything below
+the desk edge. Three white balances (neutral, and linear-RGB gains of 1.035/1/0.965 and 0.965/1/1.035) were
+then applied identically to both frames. This gave 24 appearance variants per identity; one variant of one
+identity, with its displays, is a \emph{family}. The 480 families gave 2,880 images at 2048\,px for the three
+original displays (FB, UL and the rectangular DH described below), and 960 more for the silhouette DH. Automated checks confirmed that, under the masks used, every protected
+pixel equals the source after the same white balance and that A and B differ only where the finger moved.
+After acceptance, an error in the crop coordinates of the protection mask was found. Under the corrected
+mask, a contact buffer around the hand and, in 6 of 20 checked exemplars, 6 to 352 pixels inside the source
+hand matte differ from the source. The accepted images were kept unchanged; since every display copies its
+pixels from the same full-body image, the hand is still identical across the displays of a family. One identity
+(identity 17) has a flagged clothing artefact, and every result was repeated without it (456 families).
+The 480 families are not independent samples: the identity is the unit of every analysis.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_stimuli.pdf}
+\caption{One family (identity 12, birch desk, neutral white balance). Top: full-body static and movement
+frames, the upper-limb and silhouette detached-hand displays (movement frames), and crops of the hand in the
+two frames. Bottom: the rectangular detached hand and five of the six control displays (the occluded wrist
+is not shown), cropped to the same hand region. Every visible pixel comes from the full-body image of the same family, so the hand
+and its movement are identical in all displays.}
+\label{fig:stimuli}
+\end{figure*}
+
+\emph{Displays.} The full-body display is the whole image. The upper-limb display keeps the rows above the
+fitted front edge of the desk and is black below, which removes the trunk. In the reference study the
+detached hand is an isolated hand against a black background, completely detached from the body
+\cite{matamala2025}.
+Our first detached-hand display was a rectangle around the hand that kept a desk patch, contact shadows and
+part of the wrist. The primary detached hand is therefore a skin-only silhouette, segmented by SAM-HQ on the
+final frames and cut by a line through the wrist landmark perpendicular to the wrist--middle-knuckle axis.
+The rectangle is kept as a sensitivity condition. All displays copy their visible pixels from the same
+family's full-body image (Fig.~\ref{fig:stimuli}).
+
+\emph{Control displays.} The paper's displays differ in more than continuity: visible area, luminance and
+the amount of desk change with them. Control displays separate these factors. They are masks over full-body
+pixels whose lengths scale with the palm width $P$ (the distance between the index and little-finger
+knuckles, 131--166\,px). The \emph{hand stub} adds $1P$ of forearm to the silhouette. The \emph{gap stub}
+shows a forearm segment of the same area that starts $0.5P$ below the wrist, on black, following the
+missing-wrist manipulation of Tieri et al.\ \cite{tieri2015}. The \emph{arm window} and the \emph{hand window}
+are rectangles of equal area that contain the hand and surrounding desk and extend either $1P$ down the arm
+or sideways over the desk. The \emph{scrambled} display permutes 32-px blocks of the upper-limb view away
+from the hand, and the \emph{occluded wrist} (exploratory) covers $0.5P$ of the wrist with a black band. The
+stub and gap stub, and the arm and hand windows, form two matched pairs: within a pair the visible area is
+equal and only the connection to the arm differs. With the hand-only view used by one comparison model, the
+encoders received 10,560 images (480 families $\times$ 11 conditions $\times$ 2 frames).
+
+\subsection{Human target}\label{sec:human}
+Matamala-Gomez et al.\ deposited the single-trial MEP amplitudes of the study on the Open Science
+Framework (\url{https://osf.io/473wg}). The deposit holds 11,280 MEPs from 32 participants; 240 of the 11,520
+designed MEPs (32 participants $\times$ 180 trials $\times$ 2 muscles; 2.08\%) are missing, which matches the
+exclusion rate reported in the paper. A linear mixed model on raw amplitudes (mV) with a random intercept
+per participant reproduces exactly the coefficients that are legible in Table~2 of the reference study, and
+separate subset models reproduce all ten post hoc $z$ values given in its Results. The reanalysis found five
+discrepancies. First, the Methods describe within-participant z-normalised MEPs, but the published
+coefficients are reproduced with raw amplitudes. Second, every published test has a participant intercept but
+no participant-level variation of the effects, so the trials of one participant enter as independent
+replications of each effect \cite{aarts2014,barr2013}: the ADM upper-limb effect, reported with $z = 4.67$,
+gives $t(31) = 1.86$, $p = .07$ when participants are the unit. Third, the post hoc $z$ values come from
+subset models rather than from the full model, and the table of post hoc tests differs from the text for four
+FDI comparisons. Fourth, displays were run in separate blocks, and the full-body display also showed a whole
+room, so differences between displays that ignore movement are confounded with block. Finally, the
+questionnaire scores separate the full body from the other two displays, whereas MEP facilitation separates
+the detached hand: it is similar for the full body and the upper limb and absent for the detached hand.
+
+For each participant we averaged the trials of the twelve cells $R(b,m,u)$, with display
+$b\in\{\mathrm{FB},\mathrm{UL},\mathrm{DH}\}$, trial type $m\in\{\text{static},\text{movement}\}$ and muscle
+$u\in\{\mathrm{FDI},\mathrm{ADM}\}$, after z-normalising each participant's MEPs as the Methods of the
+reference study describe \cite{matamala2025}. The
+movement effect and the primary contrast are
+\begin{align}
+\D(b,u) &= R(b,\text{movement},u) - R(b,\text{static},u),\\
+\CFDI &= \tfrac{1}{2}\left[\D(\mathrm{FB},\mathrm{FDI}) + \D(\mathrm{UL},\mathrm{FDI})\right]
+- \D(\mathrm{DH},\mathrm{FDI}).
+\end{align}
+Two scale-free ratios compare models with people: $\D(\mathrm{DH})/\mathrm{mean}[\D(\mathrm{FB}),
+\D(\mathrm{UL})]$ for the detached hand and $\D(\mathrm{UL})/\D(\mathrm{FB})$ for the upper limb (FDI
+throughout). We call an effect robust if its test is significant after Holm correction and its bootstrap
+interval excludes zero on all five scales we computed: participant z (primary), raw mV, log amplitude,
+within-muscle z, and participant z without MEPs below 50\,\textmu V.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_human.pdf}
+\caption{Human movement effects, $\D =$ movement $-$ static, per display and muscle (participant z, $n=32$).
+Grey dots: participants; coloured marks: mean with 95\% bootstrap interval.}
+\label{fig:human}
+\end{figure}
+
+Only the FDI pattern is robust (Fig.~\ref{fig:human}). $\CFDI = 0.283$ participant SD, 95\% CI
+[0.147, 0.419], $t(31) = 4.06$, $p = .0003$, positive in 24 of 32 participants and on all five scales. The full-body
+and upper-limb effects are $0.288$ [0.159, 0.413] and $0.223$ [0.118, 0.327]; the detached-hand effect is
+$-0.028$ [$-0.157$, 0.097] ($p = .67$); the full body and the upper limb do not differ ($0.065$ [$-0.133$,
+0.251], $p = .51$). The ADM upper-limb effect is not robust ($0.114$, $t(31)=1.86$, $p=.07$). The ratios that
+the models must match are $-0.11$ [$-0.67$, 0.38] for the detached hand and $0.77$ [0.34, 1.78] for the upper
+limb. The wide upper-limb interval is the main limit on how sharply any model can be tested.
+
+\subsection{Training-free baselines}\label{sec:gate1}
+Before training any network, we asked whether image features alone already order the displays as people do.
+For each representation $f$ and display $b$, the movement signal $d_b$ of an image pair is
+$\|f(B)-f(A)\|$ divided by the spread of $f$ between identities,
+$\sigma_b = (\mathrm{E}\,\|f(A_s)-f(A_t)\|^2/2)^{1/2}$ over pairs of different identities $s,t$ with the same
+appearance variant. The baseline analogue of $\CFDI$ is
+$C_{\mathrm{img}} = \tfrac{1}{2}(d_{\mathrm{FB}} + d_{\mathrm{UL}}) - d_{\mathrm{DH}}$. The representations
+were four low-level image statistics (visible area, mean luminance, root-mean-square contrast and edge
+energy), $64\times64$ luminance pixels, the two DINOv2 feature types and OpenCLIP. Intervals come from 10,000
+bootstrap resamples of identities.
+
+\subsection{Spiking visuomotor network}\label{sec:network}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >={Latex[length=1.5mm]},
+  box/.style={draw, rounded corners=1pt, align=center, inner sep=2.5pt, minimum height=0.72cm}]
+\node[box] (img) {Displayed\\frame};
+\node[box, right=0.28cm of img] (enc) {Frozen\\encoder};
+\node[box, right=0.28cm of enc] (std) {Standardise\\(FB training)};
+\node[box, right=0.28cm of std] (vis) {Visual layer\\256 LIF};
+\node[circle, draw, inner sep=1.2pt, below=0.75cm of std] (g) {$\times g$};
+\node[box, left=0.6cm of g] (ctx) {Context gate\\$g = c + (1-c)\,a$\\($a$: forearm mask)};
+\node[box, below=0.75cm of g] (probe) {Probe\\1-ms pulse};
+\node[box, left=0.55cm of probe] (fdi) {FDI pool\\64 LIF};
+\node[box, right=0.55cm of probe] (adm) {ADM pool\\64 LIF};
+\node[box, below=0.55cm of probe, minimum height=0.55cm] (read) {Spike count 0--55\,ms after the probe, minus the no-probe copy};
+\draw[->] (img) -- (enc);
+\draw[->] (enc) -- (std);
+\draw[->] (std) -- (vis);
+\draw[->] (vis.south) |- (g.east);
+\draw[->] (img.south) |- (ctx.west);
+\draw[->] (ctx) -- (g);
+\draw[->] (g) -- (fdi.north);
+\draw[->] (g) -- (adm.north);
+\draw[->] (probe) -- (fdi);
+\draw[->] (probe) -- (adm);
+\draw[->] (fdi.south) -- (fdi.south |- read.north);
+\draw[->] (adm.south) -- (adm.south |- read.north);
+\end{tikzpicture}
+\caption{Spiking visuomotor network. The gate $g$ multiplies the visuomotor input to both motor pools; under
+H2 it depends on the forearm continuity $a$, computed from the displayed frame and the identity's segmented
+forearm mask. Each pool shares one weight vector and one bias. The readout of a probed trial is compared
+with a copy of the same trial without the probe.}
+\label{fig:network}
+\end{figure}
+
+\emph{Architecture.} The standardised encoder vector of the displayed frame ($D = 1{,}280$ for OpenCLIP,
+1,024 for DINOv2) drives a visual layer of 256 LIF neurons ($\tau_{\mathrm{syn}} = 5$\,ms,
+$\tau_{\mathrm{mem}} = 20$\,ms). The visual spikes, multiplied by a context gate $g$, drive two motor
+populations of 64 LIF neurons, associated with FDI and ADM (Fig.~\ref{fig:network}). The neurons of a
+population share one visuomotor weight vector and one bias and differ only in their independent input noise,
+set so that the membrane potential fluctuates with an SD of $0.1\theta$ at rest. The input standardisation
+is fitted on the training identities' full-body images and applied unchanged to every display, so the
+upper-limb, detached-hand and control displays reach the network from outside its training distribution.
+A frame is a constant input for as long as it is shown, and the network supplies all temporal dynamics.
+
+\emph{Training.} The network was trained only on full-body trials of 18 identities, leaving out the
+held-out identity of its fold (Section~\ref{sec:protocol}) and one validation identity used for health
+checks. The training task was to
+detect the index movement from the FDI population: a binary cross-entropy loss on the FDI spike count
+50--300\,ms after the onset of the second frame. MEP analogues were never a training target. Regularisers
+kept visual neurons between 2 and 40\,Hz and, in every trial, held each motor population near 1\,Hz on static
+frames and at rest and below 3\,Hz on movement frames, with the ADM rate equal on static and movement frames.
+The low motor rates mirror the paper's exclusion of trials with background muscle activity: observation
+should change excitability without producing output. Holding ADM fixed builds muscle specificity into the
+model, so ADM results are not informative. Training used Adam (learning rate $10^{-3}$), batches of 32
+trials, and 3,000 updates; each trial was simulated from rest for the last 300\,ms of the first frame and the
+first 350\,ms of the second.
+
+\emph{Probe and readout.} The model counterpart of the TMS pulse is a 1-ms current of amplitude
+$I_{\mathrm{p}}$ into every motor neuron. The resting threshold is the smallest $I_{\mathrm{p}}$ for which the
+FDI response reaches 6 spikes (about 10\% of the population) in at least half of 40 rest trials, found by
+bisection; the task probe is 1.2 times this threshold, as the reference study stimulated at 120\% of the
+resting motor threshold \cite{matamala2025}. The readout of a trial is the population spike count
+0--55\,ms after the probe minus the count in a copy of the trial simulated from the identical network state
+with the identical noise but without the probe, so the difference is caused by the probe alone. Within each
+network instance, readouts beyond $\pm2$\,SD of their cell mean were removed and the rest z-normalised over
+both populations, as the reference study did per participant \cite{matamala2025}.
+
+\emph{Readout validity.} A check on training identities found that the probe response of a population first
+grows with its excitability and then falls once the population fires on its own: a neuron that already
+fires is shifted in time by the probe rather than recruited. In a first design with independent weights per
+neuron, the FDI population fired at 26\,Hz before the probe on movement trials and at 5\,Hz on static trials,
+yet the probe response did not differ (9.9 vs.\ 9.4 spikes). Three changes followed, all before any evaluation:
+the low motor rates above, the shared weights within a population, and a readout range rule. Each network's
+excitability curve, the probe response measured over a range of pre-probe firing rates, gives the rate at
+which its probe response peaks; a display whose pre-probe rate exceeds it in an instance is called
+over-driven. Every criterion was computed twice, with over-driven readouts removed and with them set to the
+network's maximum response; readouts as simulated, without either treatment, are reported beside them. The
+reference study excluded trials with background muscle activity before the pulse \cite{matamala2025}, so a
+readout that falls with pre-probe activity has no counterpart in the human data, and these rules keep the
+model out of that range. A spinal motoneuron stage was also tried; its recruitment was nearly all-or-none, and it was
+not adopted.
+
+\emph{Session.} Each network instance (one held-out identity and one initialisation) stands in for one
+participant. Its session has the paper's design: three blocks, one per display, in one of six orders; 60\,s
+of familiarisation; 60 trials per block (30 static and 30 movement) with a first frame of 2,250--3,250\,ms and
+a second frame of 750\,ms; the probe 250\,ms after second-frame onset; and 20 rest trials at the start and at
+the end, in which a black screen is shown. The trials use the held-out identity's 24 appearance variants. The
+networks keep no state for longer than about 20\,ms, so the evaluation simulated each trial from rest,
+starting 300\,ms before its second frame. A check showed that this gives the same readouts as the continuous
+session; familiarisation, first-frame jitter and block order therefore have no effect on any readout. The
+readouts of each instance go through the same contrast code as the human data.
+
+\emph{Variants.} A rate-based variant replaces each neuron by the steady-state firing rate of the same noisy
+LIF neuron, tabulated by simulation. A recurrent variant adds trainable recurrent weights in the visual
+layer, initialised at zero, so that it starts as the feedforward network of the same initialisation. Nine
+parameter variations change one setting each: visual layer of 128 or 512 neurons, learning rate $3\times10^{-4}$ or
+$3\times10^{-3}$, 6,000 updates, $\tau_{\mathrm{mem}}$ of 10 or 40\,ms, and $\tau_{\mathrm{syn}}$ of 2 or
+10\,ms. A further set uses $\Delta t = 0.5$\,ms, and an ablation trains on all three paper displays instead
+of the full body alone.
+
+\subsection{Context hypotheses}\label{sec:hypotheses}
+All hypotheses share the network and differ in the input and the gate (Table~\ref{tab:hypotheses}). The
+primary hypothesis, H2, gates the visuomotor input with the forearm continuity $a$ of the displayed image:
+the length of forearm visible without a break below the wrist line, in palm widths, capped at 1. Forearm
+cross-sections are counted from the wrist until the first one that is less than half visible, so a segment
+after a gap does not count. A forearm pixel counts as visible where the displayed pixel equals the
+full-body pixel and is not black, so the value comes from the identity's SAM-HQ forearm mask and the
+displayed pixels, never from a condition label. It is 1 for the full body and the upper limb and 0 for the
+silhouette detached hand (Table~\ref{tab:gates}). The single parameter $c$, the residual gain of a
+disconnected hand, was fitted per network on the 19 non-held-out identities to the human ratio
+$\D(\mathrm{DH})/\D(\mathrm{FB}) = -0.10$ [$-0.67$, 0.35], over a grid from 0 to 1 in steps of 0.05. The fit
+uses the full-body ratio, not the S1 ratio below, so that no upper-limb data enter it and S2 remains an
+out-of-sample test.
+
+The comparison models test whether attachment is needed. The ungated network is H2's trained network with
+$g=1$ and tests whether the gate is necessary. H0 sees only the hand, identically in every display, so its
+context effect is zero by construction. H1 multiplies the input by $g = 1 + \ell/\bar{\ell}$, where $\ell$
+is the $64\times64$ luminance distance between the displayed frame and the trial's first frame (zero on
+static frames) and $\bar{\ell}$ its mean over training full-body movement frames: a salience signal that
+uses no human data. The visible-area gate replaces $a$ by the global fraction of visible
+pixels and is refitted in the same way; it is the reference of criterion S3(a). H2-learned learns
+attachment from pixels: a ridge regression predicts the forearm just below the wrist from the hand, trained
+on full-body images, and a display that is predicted as well as an unseen full-body view gets a high value.
+H4 measures how close the whole display is to the training full-body views in a whitened principal-component
+space (familiarity). Both learned values are calibrated so that a typical unseen full-body view
+receives about 0.75. H2 at $c^{+}$ uses the largest $c$ that keeps the training ratio inside the human
+interval.
+
+\begin{table}[t]
+\caption{Context hypotheses. All share one trained network per fold and initialisation, except H0 and H1,
+which are trained with their own input or gate.}
+\label{tab:hypotheses}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{1.45cm}L{1.1cm}L{2.25cm}L{2.7cm}@{}}
+\toprule
+Model & Input & Gate $g$ & Question \\
+\midrule
+H2 (primary) & Display & $c + (1-c)\,a$ & Forearm continuity \\
+Ungated & Display & 1 & Gate necessity \\
+H0 & Hand only & 1 & No context \\
+H1 & Display & $1 + \ell/\bar{\ell}$ & Low-level salience \\
+Visible area & Display & $c + (1-c)\,v$ & Visible area, no connection \\
+H2-learned & Display & $c + (1-c)\,m_{\mathrm{L}}$ & Attachment learned from pixels \\
+H4 & Display & $c + (1-c)\,m_{\mathrm{F}}$ & Familiarity (distance to training FB views) \\
+H2 at $c^{+}$ & Display & as H2, $c=c^{+}$ & Sensitivity to $c$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Gate inputs per display (mean over the 20 held-out identities). $a$: forearm continuity (H2);
+$m_{\mathrm{L}}$: learned forearm prediction (H2-learned); $m_{\mathrm{F}}$: familiarity (H4, OpenCLIP).
+Rect.: rectangular detached hand; Stub and Gap: hand stub and gap stub; Arm w. and Hand w.: arm and hand
+windows; Scr.: scrambled; Occl.: occluded wrist.}
+\label{tab:gates}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+ & FB & UL & DH & Rect. & Stub & Gap & Arm w. & Hand w. & Scr. & Occl. \\
+\midrule
+$a$ & 1.00 & 1.00 & 0.00 & 0.80 & 0.99 & 0.00 & 0.99 & 0.00 & 0.15 & 0.00 \\
+$m_{\mathrm{L}}$ & 0.69 & 0.69 & 0.00 & 0.00 & 0.00 & 0.00 & 0.01 & 0.00 & 0.00 & 0.00 \\
+$m_{\mathrm{F}}$ & 0.68 & 0.15 & 0.00 & 0.01 & 0.00 & 0.00 & 0.01 & 0.02 & 0.00 & 0.10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two predictions follow from Table~\ref{tab:gates}. The rectangle detached hand contains 0.80 palm widths of
+connected forearm, so H2 predicts that it will behave almost like the upper limb. H2-learned agrees with the
+rule on the paper's displays but assigns near-zero attachment to every control, including the connected stub
+and arm window, because its predictor depends on the full-body scene around the forearm. These values were
+recorded before the evaluation and were not changed afterwards.
+
+\subsection{Evaluation protocol and criteria}\label{sec:protocol}
+Every configuration was trained in 20 folds, each holding out one identity. The primary configurations
+(H0, H1, H2 and the rate-based variant with each encoder, and the recurrent variant) used ten initialisations
+per fold, so each is scored on 200 instances. The nine parameter variations and the all-display training used
+three initialisations per fold (60 instances), and $\Delta t = 0.5$\,ms used one (20 instances); for these, P3
+rests on three initialisations or one. The criteria (Table~\ref{tab:criteria}) were written in an analysis
+specification before any held-out identity was simulated. The specification was developed on training folds
+and amended 16 times before the evaluation, each amendment dated; it is a pre-specification, not an
+externally registered preregistration \cite{nosek2018}. The code, the inputs and the specification were then
+locked by hash, and the evaluation was run and scored once. Analyses added afterwards are reported as
+exploratory. OpenCLIP was the primary encoder because its training-free baselines were the least favourable
+to H2 (Section~\ref{sec:res-gate1}), which made it the most severe of the three tests.
+
+The criteria are primary (P1--P3) or secondary (S1--S3). A criterion was \emph{met} if it held both with
+over-driven readouts removed and with them set to the maximum, \emph{not met} if it failed under both, and
+\emph{undetermined} otherwise; readouts as simulated do not enter a verdict. The decision rule required P1,
+P2, P3, S1, S2 and S3 with OpenCLIP, and P1 with both DINOv2 encoders.
+
+\begin{table}[t]
+\caption{Criteria and what the design builds in for H2. Intervals are 95\%; for S1 and S2 the model's
+ratio of instance means must lie inside the human interval.}
+\label{tab:criteria}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.75cm}L{3.95cm}L{2.25cm}@{}}
+\toprule
+ & Requirement (FDI) & Built in for H2? \\
+\midrule
+P1 & $\CFDI > 0$ & Nearly ($a_{\mathrm{DH}} = 0$) \\
+P2 & $\D(\mathrm{FB}) > 0$ and $\D(\mathrm{UL}) > 0$ & FB trained; UL open \\
+P3 & $\CFDI > 0$ in $\ge 80\%$ of initialisations & Nearly \\
+S1 & DH ratio in human interval $[-0.67, 0.38]$ & Nearly \\
+S2 & UL/FB ratio in human interval $[0.34, 1.78]$ & Open \\
+S3(a) & H2 exceeds the visible-area gate on both control pairs & Previewed on training identities \\
+S3(b) & H0 fails P1; $\mathrm{H2}-\mathrm{H0} > 0$ & Yes ($C_{\mathrm{H0}} = 0$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:criteria} states what each criterion can still reveal. With $a = 1$ for the full body and the
+upper limb and $a = 0$ for the detached hand, H2's agreement with the robust human pattern is largely built
+in once the network transfers its full-body mapping to the upper limb. The full-body half of P2 is the
+training task. The informative tests are therefore the upper-limb half of P2 and S2, which require the
+learned mapping to respond to the movement in a display it never saw, and the comparison with the other
+models.
+
+\subsection{Unsupervised STDP comparison model}\label{sec:stdp}
+After the held-out evaluation, we built a second model with a different learning principle on the same
+frozen features; it is exploratory throughout. The DINOv2 summary features of each image are projected on 8
+whitened principal components fitted on training images only and encoded as first-spike latencies with ten
+Gaussian receptive fields per component \cite{bohte2002}. An image layer of 300 LIF neurons with
+winner-take-all competition and adaptive thresholds learns from these spikes with STDP, without labels
+\cite{diehl2015}; a second layer of the same kind learns from the encoded difference between the movement
+frame and its static frame. After training, each neuron is labelled with the paper's display labels: the
+share of its training wins that came from attached-hand images (full body or upper limb), from full-body
+images, or from movement images. This gives, for any image, an attachment evidence
+$e_{\mathrm{a}}\in[0,1]$, a full-body evidence $e_{\mathrm{f}}\in[0,1]$ and a movement evidence
+$e_{\mathrm{m}}\in[0,1]$. A fixed circuit sends the drive $e_{\mathrm{a}}(1+e_{\mathrm{m}})$ to a pool of LIF
+neurons with low, evenly spread thresholds, whose closed-form firing rate is the model's MEP analogue;
+$e_{\mathrm{f}}$ is a second readout that the circuit does not use.
+
+Unlike H2, this model is trained on all three paper displays and labelled with them, so its upper-limb
+result is not an out-of-distribution test, and the multiplicative circuit builds the gating in. The
+comparison therefore asks whether a learned attachment evidence generalises to the control displays, not
+whether gating emerges. The 8-component front end (v1) was chosen on training identities, after a
+128-component version (v0) failed to generalise its attachment evidence to held-out identities.
+
+Thirty-two virtual participants, matched to the reference sample in sex (21 female, 11 male), each hold out
+one identity of the same apparent sex and train their own layers on the paper's three displays of the other
+19; identities are therefore reused across virtual participants. Variants replace the front end (OpenCLIP;
+four low-level statistics; 128 instead of 8 components; a foveated version centred on the hand), freeze the
+weights (random STDP layer), shuffle the training labels, or replace $e_{\mathrm{a}}$ by the true label
+(oracle) or by H2's continuity value (rule). Simulated sessions follow the paper's design and preprocessing. The trial,
+block (participant $\times$ display) and participant variances of the MEP noise were estimated from the
+deposited trials with a mixed model on log amplitudes, and the facilitation gain was set so that the
+model's full-body FDI effect equals the human one.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{EXPERIMENTAL STUDY}\label{Experimental study}
+
+\subsection{Training-free baselines}\label{sec:res-gate1}
+Every training-free representation gave a larger movement signal for the detached hand than for the
+connected displays (Fig.~\ref{fig:gate1}). The baseline contrast $C_{\mathrm{img}}$ was negative in every representation,
+from $-0.146$ [$-0.198$, $-0.103$] for the low-level statistics to $-0.713$ [$-0.757$, $-0.668$] for
+OpenCLIP, and in none of them was it positive for any of the 20 identities. Across the five primary
+representations the detached-hand to connected ratios were 4.8--8.0, far outside the human interval. Of 76
+sensitivity cells (representation; distance: normalised, raw or cosine; detached-hand version; inclusion of
+identity 17), 72 reversed with intervals below zero and 4 were null; none was positive.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_gate1.pdf}
+\caption{Training-free baselines: movement signal per display for each representation (mean and 95\%
+interval over identities). The detached hand (silhouette) changes most in every representation, the
+reverse of the human FDI pattern.}
+\label{fig:gate1}
+\end{figure}
+
+In the full-body and upper-limb displays the finger movement changes 1.07\% of the image, and the moving
+finger is seen against the desk. In the silhouette the finger moves against black, so the pixel change at
+the finger is about three times larger and makes up 29\% of the visible image. The encoders spread the
+change further: 60--73\% of the change energy of the DINOv2 patch tokens lies
+outside the hand. The same movement is also encoded in different directions depending on the surround: the
+upper-limb movement direction has a cosine of about 0.5 with the full-body direction, and other displays
+0.05--0.25. Hand-centred crops did not remove the reversal (144 of 156 cells reversed; the only positive
+cells came from the DINOv2 patch mean with the rectangle detached hand at the tightest crop). A model that
+reproduces the human pattern must therefore suppress the detached-hand response somewhere. These baselines
+measure the size of the feature change; a trained readout is direction-specific and can respond differently
+(Section~\ref{sec:res-training}).
+
+\subsection{Training, health and the fit of $c$}\label{sec:res-training}
+In total 3,220 networks were trained: 2,400 in the main set (H0, H1 and H2 spiking networks and the
+rate-based H2 variant, three encoders, 20 folds, ten initialisations), 200 recurrent, 540 in the parameter
+variations (9 $\times$ 20 folds $\times$ 3 initialisations), 60 trained on all displays (20 $\times$ 3) and 20
+at $\Delta t = 0.5$\,ms. Health was checked on training identities only. All 2,400 networks of the main set
+passed the seven network-level checks: probe threshold, dose--response of the resting probe, excitability,
+fixation, saturation, readout peak and visual activity. Of these, 2,016 also passed the three checks that
+depend on the validation identity (movement detection, readout facilitation and background rate); for H2
+with OpenCLIP, 181 of 200 did. Failures followed the fold rather than the initialisation. A failure on the
+validation identity could reflect that identity, and then excluding the network would drop an unrelated
+held-out identity, or it could reflect the fold's training set, and then excluding would drop the networks
+most likely to give null held-out effects and so favour P1 and P2. The two cases cannot be told apart, so a
+rule fixed before the evaluation excluded no network for such a failure, and the analysis restricted to
+networks that passed every check is reported as a sensitivity analysis. Before the evaluation we also
+confirmed on training identities that H0, H1 and H2 made distinct predictions on the controls and that the
+response to the task probe rose smoothly with probe strength in 2,397 of 2,400 networks (the three
+exceptions had a silent readout).
+
+The fit of $c$ settled at $c = 0$ in almost every OpenCLIP and rate-based network. A closed gate makes the
+detached-hand effect approximately zero, and the target ratio of $-0.10$ cannot be reached. With the DINOv2
+patch mean the fit curve was flat, and $c$ spread between 0 and 1. The fit is also weakly identified: with
+OpenCLIP every $c$ from 0 to a median $c^{+}$ of 0.45 keeps the training ratio inside the human interval. On
+training identities, the ungated network's detached-hand ratio was 0.49 with OpenCLIP and close to zero with
+DINOv2. The training-free baselines had suggested a large ungated detached-hand response; the trained
+network responded to the silhouette only weakly, because the silhouette lies outside its full-body training
+distribution. When the same network was trained on all three displays, the ungated ratio on training
+identities rose to 1.14 [1.03, 1.25], against 0.53 for full-body networks with the same folds and
+initialisations.
+
+\subsection{Held-out evaluation}\label{sec:res-heldout}
+The decision rule was met. H2 met P1, P2, P3, S1, S2 and S3 with OpenCLIP under both treatments of
+over-driven readouts, and P1 held with both DINOv2 encoders. Table~\ref{tab:heldout} and
+Fig.~\ref{fig:heldout} give the OpenCLIP results for readouts as simulated; the values under the two
+treatments are given where they differ.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_heldout.pdf}
+\caption{Held-out evaluation, OpenCLIP spiking networks, readouts as simulated (200 instances per model).
+Left: primary contrast with 95\% hierarchical-bootstrap interval. Centre and right: the two ratios compared
+with people; grey band, human 95\% interval; dashed line, human estimate. Model contrasts are in
+within-instance z units and are not comparable in size with the human contrasts; the ratios are.}
+\label{fig:heldout}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Held-out effects (OpenCLIP, readouts as simulated, 200 instances). Effects are in within-instance
+z units and are not comparable in size with human effects. Intervals: 95\% hierarchical bootstrap; the
+ratios are of instance means. S3 is defined for H2 only.}
+\label{tab:heldout}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & $\CFDI$ & $\D(\mathrm{UL})$ & DH ratio & UL/FB & Not met \\
+\midrule
+H2 & 1.56 [1.34, 1.75] & 1.54 & 0.01 & 0.96 & none \\
+Ungated & 0.46 [0.25, 0.67] & 1.32 & 0.66 & 0.96 & S1 \\
+Visible area & 1.36 [1.18, 1.53] & 1.14 & 0.04 & 0.67 & none \\
+H2-learned & 1.17 [0.86, 1.48] & 1.19 & 0.02 & 0.98 & none \\
+H4 & 0.82 [0.59, 1.03] & 0.28 & 0.03 & 0.20 & S2 \\
+H2 at $c^{+}$ & 0.82 [0.64, 1.00] & 1.44 & 0.44 & 0.96 & S1 \\
+H1 & 0.98 [0.62, 1.26] & 1.33 & 0.28 & 0.96 & none \\
+H0 & 0.01 [$-$0.04, 0.06] & 1.74 & 1.00 & 1.00 & P1, P3, S1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Upper-limb transfer.} The upper-limb prediction, the only one not built into H2, held. On held-out
+identities the FDI readout facilitated for the upper limb, $\D(\mathrm{UL}) = 1.54$ [1.34, 1.73], at 0.96 of the full-body effect
+($\D(\mathrm{FB}) = 1.61$ [1.32, 1.86]); the ratio was 0.91 with over-driven readouts removed and 0.95 with
+them at the maximum, all inside the human interval [0.34, 1.78]. No upper-limb instance was over-driven,
+against 8.5\% of full-body instances. The upper limb shares most of its pixels with the full body, so a
+positive transfer was the expected direction; its size was the open question. The ungated network transferred
+in the same way ($\D(\mathrm{UL}) = 1.32$, ratio 0.96). Because H2's gate is fully open on the upper limb
+($a = 1$), the transfer comes from the trained network.
+
+\emph{Comparison models.} The visible-area gate, H2-learned and the salience model H1 met the same criteria
+on the paper's displays. H4 failed only S2, because the upper limb is far from the full-body views in its
+familiarity space. H0 failed P1, P3 and S1, as its construction implies. Among the declared tests, only S3(a)
+separates H2 from one of these models, the visible-area gate, and it was close to built in: within each
+control pair the visible area is equal, so that gate predicts almost no difference by construction, and H2's
+control predictions had been positive on each fold's validation identity before the evaluation. S3(b) holds
+because H0's contrast is zero by construction ($\mathrm{H2}-\mathrm{H0} = 1.55$ [1.33, 1.75]). Comparisons
+of H2 with H1, H2-learned and H4 on the controls are exploratory (Section~\ref{sec:res-controls}).
+
+\subsection{Necessity of the gate}\label{sec:res-necessity}
+The gate added 1.09 [0.95, 1.24] to $\CFDI$ for networks trained on full bodies and 1.95 [1.72, 2.16] for
+networks trained on all displays, but its effect on the criteria depended on the training set. Trained on full
+bodies, the ungated network already met P1, P2, P3 and S2 and failed only S1: its detached-hand ratio of 0.66
+was above the human interval. The gate was necessary for S1 alone. Trained on all displays, the ungated
+network facilitated more for the detached hand than for the full body (ratio 1.18) and failed P1, P3 and S1,
+so the gate was needed for all three. The ordering of the two training sets seen on training identities
+held on held-out identities. With the DINOv2 summary token or the lower learning rate, the ungated network met
+every criterion, so the gate was not needed at all (Section~\ref{sec:res-robust}).
+
+\subsection{Sensitivity analyses}\label{sec:res-robust}
+Table~\ref{tab:robust} summarises the sensitivity analyses. With the DINOv2 summary token H2 met every
+criterion, but the gate contributed little (0.26) and the ungated network met every criterion too. With the
+DINOv2 patch mean, P1, P2, P3 and S1 were met, S2 was undetermined (ratio 0.62 as simulated but 0.34, the
+edge of the human interval, with over-driven readouts removed), S3(a) was not met, and the gate contributed
+0.05. All 13 comparison configurations (rate-based, recurrent, all-display training, $\Delta t = 0.5$\,ms
+and the nine parameter variations) met P1, P2, P3, S1 and S2, with upper-limb ratios of 0.85--1.15. The
+ungated network failed S1 in all of them except the lower learning rate (ratio 0.33). Removing identity 17
+changed no verdict. Keeping only healthy networks or omitting the trimming changed no OpenCLIP or
+DINOv2-summary verdict and not the decision; with the DINOv2 patch mean, S2 became met in both, and the gate's
+contribution to $\CFDI$ became undetermined in the healthy-only analysis.
+
+\begin{table}[t]
+\caption{Sensitivity of the H2 result. Rows below the encoders are for OpenCLIP; --: not reported here.
+The 13 configurations used ten, three or one initialisation per fold (Section~\ref{sec:protocol}).}
+\label{tab:robust}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}L{2.35cm}L{2.6cm}cc@{}}
+\toprule
+Analysis & H2 verdicts & UL/FB & Gate adds \\
+\midrule
+OpenCLIP (primary) & All met & 0.96 & 1.09 \\
+DINOv2 summary & All met & 1.10 & 0.26 \\
+DINOv2 patch mean & S2 undetermined, S3(a) not met & 0.62 & 0.05 \\
+13 configurations & P1--P3, S1, S2 met & 0.85--1.15 & -- \\
+Without identity 17 & All met & 0.97 & -- \\
+Healthy networks only & All met & 0.97 & -- \\
+Untrimmed readouts & All met & 0.96 & -- \\
+Rectangle DH & P1--P3, S1, S2 met & -- & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rectangle detached hand behaved as Table~\ref{tab:gates} predicted. Its forearm continuity of 0.80 keeps
+H2's gate almost open, so H2 and the ungated network gave the same $\CFDI$ (1.00 [0.82, 1.17]; the gate added
+0.00 [$-0.02$, 0.02]) with a detached-hand ratio of 0.24. With the rectangle, the contrast came from the
+network's weak response to an unfamiliar display rather than from the gate, and with both DINOv2 encoders H2
+failed P1 and S1 on it (P3 undetermined). Had the rectangle been kept as the detached hand, the contrast
+would have arisen without any contribution from the gate.
+
+\subsection{Matched controls (exploratory)}\label{sec:res-controls}
+The declared evaluation scored the control pairs only for H2, the ungated network and the visible-area gate.
+After the evaluation, the same stored records were summarised for every model (Fig.~\ref{fig:controls}); no
+criterion was computed. Only H2 predicted a difference on both pairs: $+1.36$ [1.18, 1.55] for stub minus gap
+stub and $+0.35$ [0.26, 0.44] for arm window minus hand window. The window pair is the cleaner test, because
+there every other model predicted about zero. On the stub pair, H1 ($+0.78$), H2 at $c^{+}$ ($+0.74$) and the
+ungated network ($+0.55$) also predicted a positive difference, so this pair separates H2 from them by size
+only. The visible-area gate, H2-learned and H4 predicted no difference because their gates were nearly closed
+on all four images (mean gate values 0.00--0.06); these models therefore predict little facilitation for
+any of the four control images. With the DINOv2 summary token, H2's difference appeared on the window pair
+($+0.68$) but not on the stub pair ($+0.03$), and with the DINOv2 patch mean on neither.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_controls.pdf}
+\caption{Matched control pairs (exploratory): difference in the FDI movement effect between the connected and
+the disconnected member of each pair, OpenCLIP, held-out identities, mean and 95\% interval, in
+within-instance z units; the two panels have different scales. No human data exist for these displays.}
+\label{fig:controls}
+\end{figure}
+
+In these implementations with OpenCLIP, forearm continuity predicts more facilitation for the arm window
+than for the hand window and for the stub than for the gap stub; the visible-area, learned-attachment and
+familiarity gates predict little facilitation on any of the four images; salience, H2 at $c^{+}$ and the
+ungated network predict only the stub difference. Showing these images to people with the paper's protocol
+would test these implementations. It would not test the underlying accounts in general, because H2's stub
+difference disappears with both DINOv2 encoders.
+
+\subsection{Unsupervised STDP model (exploratory)}\label{sec:res-stdp}
+
+\emph{Criteria.} The STDP model with the 8-component DINOv2 front end (v1) met P1, P2, P3, S1 and S2 and
+failed S3(a) (Table~\ref{tab:stdp}). Its contrast was 0.41 [0.38, 0.43], with an upper-limb ratio of 0.90
+(H2: 0.96; human 0.77) and a detached-hand ratio of 0.00. These are noise-free readouts of the gated circuit
+in normalised rate; P3 counts participants rather than initialisations, and the S3(a) reference is the
+low-level variant. The low-level front end, the OpenCLIP front end and the oracle met the same criteria. With
+128 components (v0) the attachment evidence did not generalise to held-out identities (area under the ROC
+curve, AUC, 0.49 for separating attached from detached held-out images), the detached-hand ratio rose to
+0.71, and P3 and S1 failed; S1 failed in the same way for H2's ungated network. With random, untrained STDP
+layers the contrast fell to 0.27 and the detached-hand ratio rose to 0.28.
+
+\begin{table}[t]
+\caption{STDP model on the paper's displays and on the control pairs (point estimates over 32 virtual
+participants, normalised rate). DH: detached-hand ratio; UL/FB: upper-limb ratio; ref.: the reference model
+of S3(a) for this comparison; comp.: principal components.}
+\label{tab:stdp}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}lcccccl@{}}
+\toprule
+Variant & $\CFDI$ & DH & UL/FB & Stub$-$gap & Arm$-$hand & Not met \\
+\midrule
+v1 (DINOv2) & 0.41 & 0.00 & 0.90 & $-0.03$ & $-0.01$ & S3(a) \\
+OpenCLIP & 0.44 & $-0.02$ & 0.86 & $-0.14$ & $-0.01$ & S3(a) \\
+Low-level & 0.43 & 0.00 & 0.91 & $-0.06$ & $+0.02$ & ref. \\
+v0 (128 comp.) & 0.11 & 0.71 & 0.92 & $+0.01$ & $+0.04$ & P3, S1, S3(a) \\
+Rule (H2's $a$) & 0.48 & 0.00 & 0.88 & $+0.36$ & $+0.35$ & none \\
+Shuffled labels & 0.00 & -- & -- & $-0.02$ & $-0.02$ & all \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_stdp.pdf}
+\caption{STDP model (exploratory). Left: attachment evidence $e_{\mathrm{a}}$ per display for the learned
+STDP layer (v1) and H2's continuity $a$; small dots are the 32 virtual participants. The learned evidence separates the
+paper's displays but follows the visible arm on the controls. Right: share of 200 simulated sessions with
+$p < .05$ on comparisons whose true effect is zero, for a trial-level mixed model with a participant
+intercept (the analysis of the reference study) and for a paired $t$ test on participant means; dashed line,
+nominal 5\%.}
+\label{fig:stdp}
+\end{figure*}
+
+\emph{Controls.} The learned attachment evidence separated the paper's displays perfectly but did not
+track connection (Fig.~\ref{fig:stdp}, left). The stub (0.07) and the gap stub (0.17) both read as
+detached; the arm window (0.64) and the hand window (0.59) both read as partly attached. Replacing
+$e_{\mathrm{a}}$ by H2's continuity value was enough to pass both pairs, which locates the failure in the
+learned attachment layer. The two members of each control pair are linearly separable in the same features
+(held-out AUC 1.00 when a probe is trained on that pair), so the information is present, but a probe trained
+to separate the paper's attached and detached displays rated stub and gap stub both as detached (0.01 and
+0.01). In the paper's displays, attachment always comes with scene context and with the amount of visible
+arm, so those displays contain no information that separates connection from these cues; which cue a learner
+uses then depends on its inductive bias. The foveated front end did not change this: its primary variant
+kept the paper pattern but failed both pairs.
+
+\emph{Statistics of the reference study.} Simulated sessions with noise components measured from the
+deposited trials (trial SD 0.53 and 0.59 log units for FDI and ADM, block SD 0.37 and 0.35, participant SD
+0.66 and 0.74) showed that a trial-level mixed model with only a participant intercept is too liberal for
+comparisons between displays (Fig.~\ref{fig:stdp}, right). On comparisons with a true effect of zero it gave
+35--68\% false positives, because the 30 trials of one block share a block offset that the model treats as
+independent evidence. A paired $t$ test on participant means stayed at 3.5--8\%. Movement effects, tested
+within a block, were less affected (1.5--11.5\%), although the upper value is still about twice the nominal
+rate. Applied to the deposited trials, the paired test confirmed 13 of the paper's 18 pairwise verdicts. The
+five that changed were all comparisons between displays or the weak ADM effect. Four comparisons remained
+significant in uncorrected paired $t$ tests: FDI facilitation in the full body and in the upper limb, and
+larger FDI responses during movement for the full body and the upper limb than for the detached hand. The
+last two compare displays, so they are subject to the block confound of Section~\ref{sec:human}, and they do
+not survive Holm correction. Scored on the same noise and test against these human verdicts, v1 matched 3.88
+of the 4 significant comparisons and 12.68 of the 14 non-significant ones on average (oracle: 4.00 and 12.28;
+low-level front end: 3.88 and 12.56). Matching the non-significant verdicts is easy: the model with shuffled
+labels matched 13.26 of them.
+
+\emph{Questionnaire and facilitation.} The ratio $\rho = (\mathrm{UL}-\mathrm{DH})/(\mathrm{FB}-\mathrm{DH})$,
+computed per participant, places the upper limb on a scale from detached hand (0) to full body (1). It is
+0.80 [0.31, 1.67] for FDI facilitation and 0.31 [0.13, 0.45] for Q1, the item the paper analyses as
+ownership, which asks whether the virtual environment felt real. The difference between the two is $+0.50$
+[$-0.01$, 1.38] for Q1; it excludes zero for the disownership ($+0.68$ [0.16, 1.53]) and agency ($+0.77$
+[0.24, 1.66]) composites. Within participants, Q1 did not predict facilitation (slope $+0.022$ participant SD
+per point [$-0.057$, 0.094]), and a model gated by each participant's own Q1 ratings reproduced only 1.44 of
+the 4 significant MEP comparisons (v1 in the same run: 3.70). With participants as the unit, these data do
+not support mediation of the MEP effect by ownership; the test has low power, so they do not rule it out.
+The STDP model's two label-derived evidences place the upper limb at 0.98 ($e_{\mathrm{a}}$) and 0.37
+($e_{\mathrm{f}}$), inside the facilitation interval and the interval of the ownership composite (Q1 and Q4,
+0.29 [0.08, 0.44]); the low-level front end does the same (1.05 and 0.11), so this is a consistency check,
+not evidence about the human mechanism.
+
+\subsection{Discussion}\label{sec:discussion}
+H2 reproduced the robust human pattern on held-out identities: facilitation for the full body and the upper
+limb, at a ratio inside the wide human interval, and none for the silhouette detached hand, which the closed
+gate ($c = 0$) builds in. The upper-limb transfer held with every encoder and configuration except the
+DINOv2 patch mean, where it is undetermined.
+
+The result does not show that attachment is needed. The upper-limb transfer does not involve the gate. With
+full-body training and OpenCLIP, the gate is needed only for the detached-hand ratio; with the DINOv2 summary
+token or the lower learning rate it is not needed at all; with training on all three displays it is needed
+for P1, P3 and S1. Two models without an attachment mechanism (a visible-area gate and a salience gate) meet
+the same criteria on the paper's displays, as does the STDP model whose attachment evidence is learned from
+four low-level image statistics. The three displays confound connection with scene context and visible arm,
+so they cannot show whether a model reproduces the pattern because of attachment. In the exploratory
+comparisons the models differ only on the matched controls, for which no human data exist.
+
+The work also does not show that people use wrist continuity: H2's continuity value is computed from
+segmentation masks, not learned from the image, and neither a self-supervised forearm predictor nor an STDP
+layer recovered it from images of the paper's displays. The model readout is an analogy for an MEP, not a
+physiological equivalent: it is a population spike count after a current pulse into a network with no
+corticospinal or spinal stage, and it falls when a population fires before the probe, a regime the human
+data exclude. The stimuli are AI-generated still frames of 20 synthetic identities that share one generator,
+one scene template and one camera geometry, not the paper's virtual-reality scenes, so the results
+generalise at most to hands of this kind in this setup; their visual acceptance rests on one reviewer.
+Model and human effects are on different scales, so only signs, ratios and interval verdicts are compared.
+The human target itself is limited by 32 participants, and its upper-limb interval spans a factor of five.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{CONCLUSIONS}\label{Conclusions}
+We built a set of generated stimuli for the three displays of Matamala-Gomez et al.\ and for matched control
+displays, re-derived the human target with participants as the unit, and tested a spiking visuomotor model on
+frozen image features in one held-out evaluation against pre-specified criteria. Image features alone
+reversed the human pattern. A network trained on full-body views and gated by forearm continuity reproduced
+it, including the upper-limb transfer, but so did models without an attachment mechanism, and the transfer
+did not depend on the gate. In exploratory analyses, the accounts made different predictions only for the
+matched controls, an STDP model trained on the paper's displays did not separate connection on them, and the
+reference study's trial-level test was too liberal for comparisons between displays.
+
+The project showed how much the meaning of a model comparison depends on details fixed before the
+evaluation. Several steps that looked routine changed the interpretation: the first detached-hand display did not
+match the paper and carried 0.80 palm widths of forearm; the probe readout at first did not measure the
+trained response; and the training-free baselines predicted a strong detached-hand response that a trained
+network did not show.
+
+The hardest parts were the stimuli, the readout and the record keeping. Producing an index-finger movement
+that changes no other pixel required a geometric method with bounded inpainting, after a learned reposing
+model and image-editing models had failed. Making the probe response measure excitability required three
+design changes and a rule for displays that drive the network out of its valid range. With more than 3,000
+networks trained on shared laboratory machines, every result had to be traceable to its code and inputs.
+
+Future work could take three directions. The control displays should be shown to people with the paper's
+protocol; they are the only displays in this project for which the accounts make different predictions. A
+model that learns connection from images needs training images in which connection varies while scene context and visible arm stay fixed. A readout with a
+corticospinal and spinal stage would make the MEP analogy less abstract.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{USE OF AI TOOLS}
+Table~\ref{tab:ai} lists the AI tools used in the second semester. Generative image models used to make the stimuli are part of the method and are described in
+Section~\ref{sec:stimuli}. The authors reviewed the outputs, made or approved the design decisions recorded in
+the project documents, and are responsible for the content of this report.
+
+\begin{table}[h]
+\caption{Use of AI tools in the second semester}
+\label{tab:ai}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{2.0cm}L{5.85cm}@{}}
+\toprule
+Tool & Use \\
+\midrule
+Claude (Anthropic), in Claude Code & Writing and testing the stimulus-processing, analysis, model, training and
+evaluation code; running jobs on the laboratory computers; drafting the analysis specification, method notes and
+validation records; drafting this report and its figures from the project's records, following the
+scientific-writing skill of the Scientific Agent Skills library (K-Dense). \\
+Second AI system & Independent audit of the repository before the held-out evaluation, from a written audit
+prompt; its findings and the responses are recorded in the repository. \\
+Gemini (Google), via the Antigravity CLI & Review of this report. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{thebibliography}{99}
+
+\bibitem{fadiga1995} L. Fadiga, L. Fogassi, G. Pavesi, and G. Rizzolatti, ``Motor facilitation during action
+observation: a magnetic stimulation study,'' \emph{J. Neurophysiol.}, vol.~73, no.~6, pp.~2608--2611, 1995, doi: 10.1152/jn.1995.73.6.2608.
+
+\bibitem{matamala2025} M. Matamala-Gomez, F. Frisco, G. Guidali, C. Lega, A. Beacco, N. Bolognini, and
+A. Maravita, ``Virtual body continuity during action observation affects motor cortical excitability,''
+\emph{Sci. Rep.}, vol.~15, Art.~no.~13364, 2025, doi: 10.1038/s41598-025-97695-9.
+
+\bibitem{ilharco2021openclip} G. Ilharco, M. Wortsman, R. Wightman, C. Gordon, N. Carlini, R. Taori, A. Dave,
+V. Shankar, H. Namkoong, J. Miller, H. Hajishirzi, A. Farhadi, and L. Schmidt, ``OpenCLIP,'' Zenodo, 2021,
+doi: 10.5281/zenodo.5143773.
+
+\bibitem{cherti2023} M. Cherti, R. Beaumont, R. Wightman, M. Wortsman, G. Ilharco, C. Gordon,
+C. Schuhmann, L. Schmidt, and J. Jitsev, ``Reproducible scaling laws for contrastive language-image
+learning,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2023, pp.~2818--2829, doi: 10.1109/CVPR52729.2023.00276.
+
+\bibitem{oquab2024} M. Oquab \emph{et al.}, ``DINOv2: Learning robust visual features without supervision,''
+\emph{Trans. Mach. Learn. Res.}, 2024.
+
+\bibitem{podell2024} D. Podell, Z. English, K. Lacey, A. Blattmann, T. Dockhorn, J. M\"uller, J. Penna, and
+R. Rombach, ``SDXL: Improving latent diffusion models for high-resolution image synthesis,'' in
+\emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2024.
+
+\bibitem{rombach2022} R. Rombach, A. Blattmann, D. Lorenz, P. Esser, and B. Ommer, ``High-resolution image
+synthesis with latent diffusion models,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit.
+(CVPR)}, 2022, pp.~10674--10685, doi: 10.1109/CVPR52688.2022.01042.
+
+\bibitem{ho2021cfg} J. Ho and T. Salimans, ``Classifier-free diffusion guidance,'' in \emph{NeurIPS
+Workshop on Deep Generative Models and Downstream Applications}, 2021, arXiv:2207.12598.
+
+\bibitem{zhang2023controlnet} L. Zhang, A. Rao, and M. Agrawala, ``Adding conditional control to
+text-to-image diffusion models,'' in \emph{Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)}, 2023,
+pp.~3813--3824, doi: 10.1109/ICCV51070.2023.00355.
+
+\bibitem{canny1986} J. Canny, ``A computational approach to edge detection,'' \emph{IEEE Trans. Pattern
+Anal. Mach. Intell.}, vol.~PAMI-8, no.~6, pp.~679--698, 1986, doi: 10.1109/TPAMI.1986.4767851.
+
+\bibitem{lu2022dpmsolver} C. Lu, Y. Zhou, F. Bao, J. Chen, C. Li, and J. Zhu, ``DPM-Solver++: Fast solver
+for guided sampling of diffusion probabilistic models,'' \emph{Mach. Intell. Res.}, vol.~22, no.~4, pp.~730--751, 2025, doi: 10.1007/s11633-025-1562-4.
+
+\bibitem{karras2022} T. Karras, M. Aittala, T. Aila, and S. Laine, ``Elucidating the design space of
+diffusion-based generative models,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol.~35, 2022,
+pp.~26565--26577, doi: 10.52202/068431-1926.
+
+\bibitem{diffusers} P. von Platen \emph{et al.}, ``Diffusers: State-of-the-art diffusion models,'' GitHub
+repository, 2022. [Online]. Available: \url{https://github.com/huggingface/diffusers}
+
+\bibitem{ke2023samhq} L. Ke, M. Ye, M. Danelljan, Y. Liu, Y.-W. Tai, C.-K. Tang, and F. Yu, ``Segment
+anything in high quality,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol.~36, 2023, pp.~29914--29934, doi: 10.52202/075280-1303.
+
+\bibitem{kirillov2023sam} A. Kirillov \emph{et al.}, ``Segment anything,'' in \emph{Proc. IEEE/CVF Int.
+Conf. Comput. Vis. (ICCV)}, 2023, pp.~3992--4003, doi: 10.1109/ICCV51070.2023.00371.
+
+\bibitem{dosovitskiy2021} A. Dosovitskiy \emph{et al.}, ``An image is worth 16x16 words: Transformers for
+image recognition at scale,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2021.
+
+\bibitem{radford2021} A. Radford \emph{et al.}, ``Learning transferable visual models from natural language
+supervision,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, 2021, pp.~8748--8763.
+
+\bibitem{schuhmann2022} C. Schuhmann \emph{et al.}, ``LAION-5B: An open large-scale dataset for training
+next generation image-text models,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol.~35, 2022,
+pp.~25278--25294, doi: 10.52202/068431-1833.
+
+\bibitem{gerstner2014} W. Gerstner, W. M. Kistler, R. Naud, and L. Paninski, \emph{Neuronal Dynamics: From
+Single Neurons to Networks and Models of Cognition}. Cambridge, U.K.: Cambridge Univ. Press, 2014, doi: 10.1017/CBO9781107447615.
+
+\bibitem{zenke2018superspike} F. Zenke and S. Ganguli, ``SuperSpike: Supervised learning in multilayer
+spiking neural networks,'' \emph{Neural Comput.}, vol.~30, no.~6, pp.~1514--1541, 2018, doi: 10.1162/neco\_a\_01086.
+
+\bibitem{neftci2019} E. O. Neftci, H. Mostafa, and F. Zenke, ``Surrogate gradient learning in spiking neural
+networks: Bringing the power of gradient-based optimization to spiking neural networks,'' \emph{IEEE Signal Process. Mag.}, vol.~36, no.~6, pp.~51--63, 2019, doi: 10.1109/MSP.2019.2931595.
+
+\bibitem{eshraghian2023} J. K. Eshraghian, M. Ward, E. O. Neftci, X. Wang, G. Lenz, G. Dwivedi,
+M. Bennamoun, D. S. Jeong, and W. D. Lu, ``Training spiking neural networks using lessons from deep
+learning,'' \emph{Proc. IEEE}, vol.~111, no.~9, pp.~1016--1054, 2023, doi: 10.1109/JPROC.2023.3308088.
+
+\bibitem{kingma2015} D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \emph{Proc.
+Int. Conf. Learn. Represent. (ICLR)}, 2015.
+
+\bibitem{bi1998} G.-Q. Bi and M.-M. Poo, ``Synaptic modifications in cultured hippocampal neurons: dependence
+on spike timing, synaptic strength, and postsynaptic cell type,'' \emph{J. Neurosci.}, vol.~18, no.~24,
+pp.~10464--10472, 1998, doi: 10.1523/JNEUROSCI.18-24-10464.1998.
+
+\bibitem{masquelier2007} T. Masquelier and S. J. Thorpe, ``Unsupervised learning of visual features through
+spike timing dependent plasticity,'' \emph{PLoS Comput. Biol.}, vol.~3, no.~2, Art.~no.~e31, 2007, doi: 10.1371/journal.pcbi.0030031.
+
+\bibitem{diehl2015} P. U. Diehl and M. Cook, ``Unsupervised learning of digit recognition using
+spike-timing-dependent plasticity,'' \emph{Front. Comput. Neurosci.}, vol.~9, Art.~no.~99, 2015, doi: 10.3389/fncom.2015.00099.
+
+\bibitem{bohte2002} S. M. Bohte, J. N. Kok, and H. La Poutr\'e, ``Error-backpropagation in temporally encoded
+networks of spiking neurons,'' \emph{Neurocomputing}, vol.~48, no.~1--4, pp.~17--37, 2002, doi: 10.1016/S0925-2312(01)00658-0.
+
+\bibitem{wilcoxon1945} F. Wilcoxon, ``Individual comparisons by ranking methods,'' \emph{Biometrics Bull.},
+vol.~1, no.~6, pp.~80--83, 1945, doi: 10.2307/3001968.
+
+\bibitem{efron1993} B. Efron and R. J. Tibshirani, \emph{An Introduction to the Bootstrap}. New York, NY,
+USA: Chapman \& Hall, 1993.
+
+\bibitem{holm1979} S. Holm, ``A simple sequentially rejective multiple test procedure,'' \emph{Scand. J.
+Statist.}, vol.~6, no.~2, pp.~65--70, 1979.
+
+\bibitem{aarts2014} E. Aarts, M. Verhage, J. V. Veenvliet, C. V. Dolan, and S. van der Sluis, ``A solution to
+dependency: using multilevel analysis to accommodate nested data,'' \emph{Nat. Neurosci.}, vol.~17, no.~4,
+pp.~491--496, 2014, doi: 10.1038/nn.3648.
+
+\bibitem{saravanan2020} V. Saravanan, G. J. Berman, and S. J. Sober, ``Application of the hierarchical
+bootstrap to multi-level data in neuroscience,'' \emph{Neurons, Behavior, Data Analysis, and Theory},
+vol.~3, no.~5, 2020, PMID: 33644783.
+
+\bibitem{paszke2019} A. Paszke \emph{et al.}, ``PyTorch: An imperative style, high-performance deep learning
+library,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol.~32, 2019.
+
+\bibitem{pedregosa2011} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J.
+Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011.
+
+\bibitem{seabold2010} S. Seabold and J. Perktold, ``Statsmodels: Econometric and statistical modeling with
+Python,'' in \emph{Proc. 9th Python in Science Conf. (SciPy)}, 2010, pp.~92--96, doi: 10.25080/Majora-92bf1922-011.
+
+\bibitem{kraskov2009} A. Kraskov, N. Dancause, M. M. Quallo, S. Shepherd, and R. N. Lemon, ``Corticospinal
+neurons in macaque ventral premotor cortex with mirror properties: a potential mechanism for action
+suppression?'' \emph{Neuron}, vol.~64, no.~6, pp.~922--930, 2009, doi: 10.1016/j.neuron.2009.12.010.
+
+\bibitem{vigneswaran2013} G. Vigneswaran, R. Philipp, R. N. Lemon, and A. Kraskov, ``M1 corticospinal mirror
+neurons and their role in movement suppression during action observation,'' \emph{Curr. Biol.}, vol.~23,
+no.~3, pp.~236--243, 2013, doi: 10.1016/j.cub.2012.12.006.
+
+\bibitem{devanne1997} H. Devanne, B. A. Lavoie, and C. Capaday, ``Input-output properties and gain changes
+in the human corticospinal pathway,'' \emph{Exp. Brain Res.}, vol.~114, no.~2, pp.~329--338, 1997, doi: 10.1007/PL00005641.
+
+\bibitem{botvinick1998} M. Botvinick and J. Cohen, ``Rubber hands `feel' touch that eyes see,''
+\emph{Nature}, vol.~391, p.~756, 1998, doi: 10.1038/35784.
+
+\bibitem{tsakiris2005} M. Tsakiris and P. Haggard, ``The rubber hand illusion revisited: visuotactile
+integration and self-attribution,'' \emph{J. Exp. Psychol. Hum. Percept. Perform.}, vol.~31, no.~1,
+pp.~80--91, 2005, doi: 10.1037/0096-1523.31.1.80.
+
+\bibitem{perezmarcos2012} D. Perez-Marcos, M. V. Sanchez-Vives, and M. Slater, ``Is my hand connected to my
+body? The impact of body continuity and arm alignment on the virtual hand illusion,'' \emph{Cogn.
+Neurodyn.}, vol.~6, no.~4, pp.~295--305, 2012, doi: 10.1007/s11571-011-9178-5.
+
+\bibitem{tieri2015} G. Tieri, E. Tidoni, E. F. Pavone, and S. M. Aglioti, ``Body visual discontinuity
+affects feeling of ownership and skin conductance responses,'' \emph{Sci. Rep.}, vol.~5, Art.~no.~17139,
+2015, doi: 10.1038/srep17139.
+
+\bibitem{oztop2013} E. Oztop, M. Kawato, and M. A. Arbib, ``Mirror neurons: functions, mechanisms and
+models,'' \emph{Neurosci. Lett.}, vol.~540, pp.~43--55, 2013, doi: 10.1016/j.neulet.2012.10.005.
+
+\bibitem{heyes2001} C. Heyes, ``Causes and consequences of imitation,'' \emph{Trends Cogn. Sci.}, vol.~5,
+no.~6, pp.~253--261, 2001, doi: 10.1016/S1364-6613(00)01661-2.
+
+\bibitem{cook2014} R. Cook, G. Bird, C. Catmur, C. Press, and C. Heyes, ``Mirror neurons: from origin to
+function,'' \emph{Behav. Brain Sci.}, vol.~37, no.~2, pp.~177--192, 2014, doi: 10.1017/S0140525X13000903.
+
+\bibitem{catmur2007} C. Catmur, V. Walsh, and C. Heyes, ``Sensorimotor learning configures the human mirror
+system,'' \emph{Curr. Biol.}, vol.~17, no.~17, pp.~1527--1531, 2007, doi: 10.1016/j.cub.2007.08.006.
+
+\bibitem{yamins2016} D. L. K. Yamins and J. J. DiCarlo, ``Using goal-driven deep learning models to
+understand sensory cortex,'' \emph{Nat. Neurosci.}, vol.~19, no.~3, pp.~356--365, 2016, doi: 10.1038/nn.4244.
+
+\bibitem{mehrer2020} J. Mehrer, C. J. Spoerer, N. Kriegeskorte, and T. C. Kietzmann, ``Individual
+differences among deep neural network models,'' \emph{Nat. Commun.}, vol.~11, Art.~no.~5725, 2020, doi: 10.1038/s41467-020-19632-w.
+
+\bibitem{kriegeskorte2009} N. Kriegeskorte, W. K. Simmons, P. S. F. Bellgowan, and C. I. Baker, ``Circular
+analysis in systems neuroscience: the dangers of double dipping,'' \emph{Nat. Neurosci.}, vol.~12, no.~5,
+pp.~535--540, 2009, doi: 10.1038/nn.2303.
+
+\bibitem{varoquaux2018} G. Varoquaux, ``Cross-validation failure: small sample sizes lead to large error
+bars,'' \emph{NeuroImage}, vol.~180, pp.~68--77, 2018, doi: 10.1016/j.neuroimage.2017.06.061.
+
+\bibitem{nosek2018} B. A. Nosek, C. R. Ebersole, A. C. DeHaven, and D. T. Mellor, ``The preregistration
+revolution,'' \emph{Proc. Natl. Acad. Sci. USA}, vol.~115, no.~11, pp.~2600--2606, 2018, doi: 10.1073/pnas.1708274114.
+
+\bibitem{kriegeskorte2008} N. Kriegeskorte, M. Mur, and P. Bandettini, ``Representational similarity
+analysis: connecting the branches of systems neuroscience,'' \emph{Front. Syst. Neurosci.}, vol.~2,
+Art.~no.~4, 2008, doi: 10.3389/neuro.06.004.2008.
+
+\bibitem{zhao2025objectclear} J. Zhao, S. Zhou, Z. Wang, P. Yang, and C. C. Loy, ``ObjectClear: Complete
+object removal via object-effect attention,'' arXiv:2505.22636v1, 2025.
+
+\bibitem{barr2013} D. J. Barr, R. Levy, C. Scheepers, and H. J. Tily, ``Random effects structure for
+confirmatory hypothesis testing: Keep it maximal,'' \emph{J. Mem. Lang.}, vol.~68, no.~3, pp.~255--278, 2013,
+doi: 10.1016/j.jml.2012.11.001.
+
+\end{thebibliography}
+
+\end{document}
