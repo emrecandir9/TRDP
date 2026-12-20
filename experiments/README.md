@@ -1,16 +1,16 @@
-# Exploratory: an unsupervised STDP comparison model on the index-finger dataset
- 
-**Status: exploratory, after the freeze.** Everything in this folder was run after `freeze-2026-11-11`
-and after the held-out evaluation was scored. None of it enters the frozen evaluation, its criteria or its
-result. Nothing outside this folder was changed.
+# experiments/
+
+An exploratory, unsupervised STDP comparison model on the index-finger dataset. Everything in this folder
+was run after the freeze (`freeze-2026-11-11`) and after the held-out evaluation was scored. None of it
+enters the frozen evaluation, its criteria or its result. Nothing outside this folder was changed.
 
 This folder ports the unsupervised STDP model from the thumb dataset (TRDP2) to this repository's
 480-family index-finger dataset. It reads the frozen image features unchanged
 (`output/features/features.npz`, manifest hash as in `config/freeze.json`) and compares the model with
-the frozen evaluation at commit `9468224` (12 November 2026).
+the frozen evaluation at commit `9468224`.
 
-The full write-up is [`report/report.md`](report/report.md) (the PDF build is not in Git),
-dated 19 November 2026.
+The full write-up is [`report/report.md`](report/report.md); its PDF build is not in Git. The final project
+report ([`../report/main.pdf`](../report/main.pdf)) summarises this work as exploratory.
 
 ## Main results
 
@@ -52,7 +52,7 @@ code/
       out/                            foveated results (JSON)
     out/                              all other results: JSON summaries, participants_*.npz, logs/
 report/
-  report.md                           the write-up (19 November 2026)
+  report.md                           the write-up
   figures.py, fig1–fig6 *.png         figures, rebuilt from the saved results
 ```
 
@@ -89,7 +89,9 @@ The other E3 configurations that were run are listed in `replication_index/out/l
 and every `out/e3_*.json` name records its variant, hypothesis, g, noise and s. Each script's docstring
 gives its options.
 
-**Data needed** (not in git, as for the rest of the repository):
+### Data needed
+
+Not in Git, as for the rest of the repository:
 
 - `output/features/` and `output/handview/` come from the data share (`04_embeddings.tar`). The fovea
   scripts check the hash of `output/handview/features.npz`.
