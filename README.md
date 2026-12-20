@@ -74,7 +74,7 @@ scripts/    dataset generation, review and validation; silhouettes; controls; re
 tests/      192 unit and regression tests (no dataset or GPU needed)
 data/       tracked metadata and hashes; images and OSF files are local only (see below)
 docs/       spec, methods, validation, review, approvals, figures and evaluation results
-report/     project report, paper-style report, verified references
+report/     project report, paper-style report, verified references, final report (LaTeX)
 ```
 
 Main documents:
