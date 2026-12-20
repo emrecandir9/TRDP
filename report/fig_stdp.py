@@ -8,7 +8,7 @@ import pandas as pd
 
 from fig_common import BLUE, GRID, INK2, ORANGE, PAGE, plt
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(__file__).resolve().parent / 'figures'
 RUN = ROOT / 'experiments/code/replication_index/out'
 idx = pd.read_csv(ROOT / 'output/features/index.csv')

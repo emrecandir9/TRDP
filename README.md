@@ -74,11 +74,12 @@ scripts/    dataset generation, review and validation; silhouettes; controls; re
 tests/      192 unit and regression tests (no dataset or GPU needed)
 data/       tracked metadata and hashes; images and OSF files are local only (see below)
 docs/       spec, methods, validation, review, approvals, figures and evaluation results
-report/     project report, paper-style report, verified references, final report (LaTeX)
+report/     final report: LaTeX source, PDF, figures and the scripts that draw them
 ```
 
 Main documents:
 
+- [Final report](report/main.pdf): the joint final report (source in `report/`)
 - [Analysis spec](docs/analysis-spec.md): endpoints, splits, models, criteria and the amendment log
 - [Model method](docs/model-method.md): network, training, health checks, Gate 2 and evaluation
 - [Baselines](docs/baselines.md): the Gate 1 visual baselines
