@@ -1,29 +1,29 @@
 # data/
 
-Tracked files are compact metadata and hashes. The images and the OSF deposit are local only (in
-`.gitignore`). Copy them from the project's local copy into the same paths, and do not regenerate
-approximations of the frozen inputs.
+Git holds compact metadata and hashes. The images and the OSF deposit are local only (listed in
+`.gitignore`): copy them from the project's local copy into the same paths. Do not regenerate or
+approximate the frozen inputs.
 
-**Tracked**
+## Tracked
 
 | File | Contents |
 | --- | --- |
-| `frozen_sources.json` | Metadata and sha256 of the 220 frozen source and input files |
+| `frozen_sources.json` | Metadata and SHA-256 of the 220 frozen source and input files |
 | `source_metadata.json` | Reference and confirmed apparent sex per source, with provenance |
 | `hand_segmentation.json` | SAM-HQ hand masks: provenance, prompts, hashes |
 | `arm_segmentation.json` | SAM-HQ forearm masks for the controls: provenance, prompts, hashes |
 | `silhouettes.json` | Silhouette matte hashes, parameters and per-source diagnostics |
 | `controls.json` | Control masks, permutations, parameters and diagnostics |
-| `context_continuity.json` | Visible forearm continuity per display, the input of H2's context pathway |
+| `context_continuity.json` | Visible forearm continuity per display, the input of the attachment gate (H2) |
 
-**Local only**
+## Local only
 
 ```text
-sources/                 20 approved V7 source pairs in all three contexts
+sources/                 20 approved source pairs in all three displays
 inputs/                  source image, Canny control, desk mask and weight, hand matte,
                          case geometry, SAM-HQ masks, mattes
 human/                   unchanged OSF files of the reference paper
-accepted/                the 480-family accepted dataset (2,880 PNGs, RGB, 2048 × 2048)
+accepted/                the 480-family dataset (2,880 PNGs, RGB, 2048 × 2048)
 ├── _provenance/         original desk weights and the 160 diffusion parent records
 ├── r12_birch_s9_warm/   one family: reference 12, birch desk, seed 9, warm balance
 │   ├── full_body/       static.png, movement.png
@@ -36,5 +36,5 @@ accepted_silhouette/     <family>/detached_hand_silhouette/{static,movement}.png
 ```
 
 Contexts keep their original positions, and hidden regions are black. A family's images are paired
-views, not independent observations. Approval records and image hashes are in `docs/accepted-dataset.json`,
-`docs/accepted-silhouette.json` and `docs/approval-receipt.json`.
+views, not independent observations. Approval records and image hashes are in
+`docs/accepted-dataset.json`, `docs/accepted-silhouette.json` and `docs/approval-receipt.json`.
