@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fig_common import BLUE, COL, GRID, INK2, interval, plt
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(__file__).resolve().parent / 'figures'
 rows = {}
 for line in (ROOT / 'docs/evaluation/controls_all_models_exploratory.md').read_text().splitlines():

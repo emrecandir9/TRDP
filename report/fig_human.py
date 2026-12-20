@@ -6,7 +6,7 @@ import pandas as pd
 
 from fig_common import BLUE, COL, GREY, GRID, INK2, plt
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(__file__).resolve().parent / 'figures'
 cells = pd.read_csv(ROOT / 'output/human_target/participant_cells.csv')
 cells = cells[cells.scale == 'participant_z']

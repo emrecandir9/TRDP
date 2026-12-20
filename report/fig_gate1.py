@@ -5,7 +5,7 @@ import pandas as pd
 
 from fig_common import AQUA, BLUE, COL, GRID, INK2, ORANGE, interval, plt
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(__file__).resolve().parent / 'figures'
 m = pd.read_csv(ROOT / 'output/baselines/movement_signal.csv')
 m = m[(m.measure == 'normalised') & (m.cohort == 'all') & (m.detached_hand == 'detached_hand_silhouette')]

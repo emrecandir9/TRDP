@@ -6,7 +6,7 @@ import pandas as pd
 
 from fig_common import BAND, BLUE, GRID, INK2, PAGE, interval, plt
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(__file__).resolve().parent / 'figures'
 e = pd.read_csv(ROOT / 'docs/evaluation/effects.csv')
 e = e[e.analysis == 'as simulated'].set_index('model')
