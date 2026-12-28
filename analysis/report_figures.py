@@ -1,9 +1,9 @@
-"""Figures and tables of the two reports, from the evaluation's result (final-phase plan, task A1).
+"""Figures and tables from the evaluation's result (final-phase plan, task A1).
 
 Reads `output/model/evaluation/result.json` (written once by `model/run_evaluation.py score`), the human
 target (`output/human_target/`) and the criterion-status table (`docs/criteria-status.json`), and writes
 static PNG figures and Markdown tables. Nothing here computes a criterion: every number shown is read from
-the result file, so the reports quote exactly what the evaluation produced.
+the result file, so the documents quote exactly what the evaluation produced.
 
     python analysis/report_figures.py [--result output/model/evaluation/result.json] [--out output/report]
 

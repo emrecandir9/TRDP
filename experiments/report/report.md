@@ -7,6 +7,21 @@ fontsize: 10pt
 colorlinks: true
 ---
 
+**Corrections, 28 December 2026.** The text below is the record of 19 November 2026. No number was changed.
+Read it with these corrections; the final project report uses the corrected wording.
+
+- The frozen evaluation's effects (H2, ungated, H1 and so on) are in within-instance z units, not spikes.
+- On the stub pair, H2 was not the only frozen model with a positive difference (OpenCLIP): H1 (+0.78), H2 at c⁺
+  (+0.74) and the ungated network (+0.55) were positive too. Only H2 was positive on both pairs.
+- A probe AUC of 1.000 on a control pair shows that the two images of the pair can be told apart. It does not show
+  that connection itself is decoded.
+- The reference study showed virtual-reality scenes, not videos of real hands.
+- STDP with random, untrained layers also meets P1, P2, P3, S1 and S2 (contrast 0.27, detached-hand ratio 0.28), so
+  meeting them does not show that STDP learning is needed.
+- The 8-component front end was chosen by training accuracy averaged over the leave-one-identity-out folds, so all 20
+  identities contributed to the choice.
+- That a model readout falls inside a wide human interval is a consistency check, not evidence for a mechanism.
+
 # Summary
 
 This report ports the unsupervised STDP model from the thumb dataset (report of 17 November) to Emre's

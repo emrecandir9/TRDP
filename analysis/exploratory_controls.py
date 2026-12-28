@@ -127,8 +127,8 @@ def figure(result, out_dir):
             ax.spines[s].set_visible(False)
     fig.suptitle('EXPLORATORY: model predictions on the matched controls (OpenCLIP, held-out sources, as simulated)',
                  x=0.01, ha='left', fontsize=12, fontweight='bold')
-    fig.text(0.01, -0.02, 'Same visible area within each pair; only the connection to the arm differs. No human data exist '
-             'for these images.', fontsize=9, color='0.35')
+    fig.text(0.01, -0.02, 'Visible area is matched within each pair. The window pair also differs in visible forearm, the stub pair in '
+             'segment position. No human data exist for these images.', fontsize=9, color='0.35')
     fig.tight_layout()
     path = Path(out_dir) / 'controls_all_models_exploratory.png'
     fig.savefig(path, dpi=150, bbox_inches='tight')

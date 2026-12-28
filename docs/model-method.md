@@ -5,8 +5,8 @@ Code: [`model/trials.py`](../model/trials.py) (trial simulator), [`model/bank.py
 the parts of the [analysis spec](analysis-spec.md) §2, §5.1 and §6.3–6.4 that define what a model
 instance sees, and fixes the details the spec and the paper leave open.
 
-**Status: started as a draft on 24 October 2026 and extended since (last change 10 November 2026; change log at the end).** Sections 1–4 are fixed: the trial simulator is built and
-tested, and nothing has been trained. Section 5 (encoder) was decided on 24 October 2026
+**Status: started as a draft on 24 October 2026 and extended since (last change 28 December 2026; change log at the end).** Sections 1–4 are fixed and were written before any training; the
+training is recorded in §6.16 onwards and the held-out evaluation in §6.26. Section 5 (encoder) was decided on 24 October 2026
 (option A, spec amendment). Section 6 fixes the network before any training; section 7 records
 the H2 context pathway and the S3 amendment; section 8 is a validation of all methods. Later changes go
 to the change log at the end.
@@ -127,7 +127,7 @@ diagnostics use training sources only, and H2's gate fit (§6.6) uses training s
 | Noise | Independent Gaussian input noise in both layers, σ set so that the membrane potential fluctuates with SD 0.1 θ at rest (derived analytically, checked in a test); the matched no-probe twin shares it exactly |
 | Probe P(t) | Raw (unscaled) current of amplitude A injected into every motor neuron for 1 ms at the probe time |
 | Recurrent variant | Adds recurrent weights within V (built after the feedforward model passes §6.5) |
-| Non-spiking twin | Same sizes, inputs, gate and training; each unit is a leaky integrator (τ_mem) with a softplus output rate instead of spikes |
+| Non-spiking twin | Same sizes, inputs, gate and training; each unit is a leaky integrator (τ_mem) with a softplus output rate instead of spikes (replaced on 25 October 2026 by a tabulated firing rate, §6.14) |
 
 ### 6.2 Auxiliary training (spec §6.3)
 
@@ -740,7 +740,7 @@ spiking and twin; `evaluate.py mode-check`, on `joe`).
 | Noise on: continuous run vs 20 trialwise runs, Welch t per cell (3 trial types × 4 measures), Holm | No cell differs (smallest adjusted p 0.53) | No cell differs (smallest adjusted p 0.14) |
 
 The feedforward networks are therefore simulated trialwise; the recurrent variant will be simulated
-continuously. Tests: `tests/test_evaluate.py` (models and gates, reproducibility, common random
+continuously (superseded on 9 November 2026: its mode check passed, so it is also simulated trialwise, §6.20). Tests: `tests/test_evaluate.py` (models and gates, reproducibility, common random
 numbers, mode equivalence without noise, probe twin, held-out refusal, trimming and normalisation,
 contrasts through the human code, the two-level bootstrap).
 
@@ -1224,7 +1224,7 @@ to C_FDI under both training diets (1.09 [0.95, 1.24]; 1.95 [1.72, 2.16])." The 
 it does so. Trained on full bodies, the ungated network already meets P1, P2, P3 and S2 (C_FDI 0.46 [0.25,
 0.67], Δ(UL)/Δ(FB) 0.96) and fails only S1: its detached-hand ratio, 0.66, is above the human interval. The gate
 is necessary for S1 alone. Trained on all displays, the ungated network facilitates more for the detached hand
-than for the full body (ratio 1.18), fails P1, P3 and S1, and needs the gate for all three. On training sources
+than for the connected displays (ratio to their mean 1.18), fails P1, P3 and S1, and needs the gate for all three. On training sources
 the two ratios were 0.53 and 1.14; the ordering holds on held-out sources.
 
 **(c) Continuity gate against visible-area gate.** "On the paper's three displays the visible-area gate meets
@@ -1234,6 +1234,11 @@ separation was effectively known before the evaluation (H2's control predictions
 unseen training sources, and at c = 0 the visible-area gate gives both pair members nearly the same gate); it
 shows that the two accounts make different predictions, which only human data on the controls could decide."
 The visible-area gate's upper-limb ratio is lower (0.67) but inside the human interval.
+
+*Note, 28 December 2026.* The quoted sentence was fixed before the evaluation and is kept. Its "only connection
+differs" is too strong: the window pair also differs in visible forearm, and the stub pair in the position of the
+segment. In the declared controls comparison, the connected and disconnected members are therefore matched in
+visible area, not in every other cue.
 
 **Other models on the paper's displays (OpenCLIP).**
 
@@ -1267,7 +1272,9 @@ verdicts (below)." Details:
   S3(a) not met (stub − gap stub 0.01 [−0.03, 0.05]); necessity 0.05 [0.01, 0.08].
 - *Comparison configurations* (H2, OpenCLIP): twin, recurrent, all-context, 0.5 ms and the nine robustness
   variations all meet P1, P2, P3, S1 and S2; Δ(UL)/Δ(FB) 0.85–1.15. The ungated network fails S1 in all of
-  them except lr 3e-4 (ratio 0.33, inside the interval), and P1 and P3 as well under all-context training.
+  them except lr 3e-4 (ratio 0.33, inside the interval), and P1 and P3 as well under all-context training; with
+  τ_mem 40 ms its P1 is undetermined. The rate-based networks with the two DINOv2 encoders were trained and simulated
+  but not scored: `run_evaluation.py` scores the comparison configurations for OpenCLIP only.
 - *Repetitions* (OpenCLIP H2): without reference 17, Δ(UL) 1.54 [1.33, 1.75], ratio 0.97; healthy networks
   only, 1.53 [1.30, 1.74], 0.97; untrimmed, 1.45 [1.26, 1.62], 0.96; all verdicts unchanged. Rectangle
   detached hand: H2 meets every criterion it is scored on, but H2 and the ungated network give the same
@@ -1293,8 +1300,9 @@ and the visible-area gate (S3(a)). `analysis/exploratory_controls.py` reads the 
 (no simulation) and summarises the controls for every model, with the evaluation's bootstrap; it reproduces
 the declared values for those three models exactly (per-display effects and H2 − visible-area differences, all
 encoders and analyses). Output `result_exploratory.json`, figure and table in [`docs/evaluation/`](evaluation/).
-No criterion, verdict or decision is computed. Within each pair the visible area is matched and only the
-connection to the arm differs; no human data exist for these images.
+No criterion, verdict or decision is computed. Within each pair the visible area is matched and the
+connection to the arm differs; the window pair also differs in visible forearm and the stub pair in segment
+position. No human data exist for these images.
 
 Pair differences of the FDI movement effect, OpenCLIP, held-out sources, as simulated:
 
@@ -1572,3 +1580,4 @@ declared in the spec before the evaluation is opened.
 | 11 Nov 2026, freeze (no held-out source or upper-limb display simulated) | `config/freeze.json` written on CREMI by `run_evaluation.py freeze`: hashes of 23 files (model code, human-target code, spec and configuration, continuity table, human ratios, feature manifest, learned-gate tables); tag `freeze-2026-11-11`. Dates in `run_evaluation.py` and §6, §6.22 updated to the moved freeze | Spec §8 Gate 2 record and §10 freeze row. From here on, a change to any listed file stops the evaluation (fault rule of the final-phase plan) |
 | 11 Nov 2026, held-out evaluation | Run once on six lab PCs and scored once (§6.26); decision rule met. `scripts/cremi_evaluate.sh` added (outside the frozen files) | Spec §8; no frozen file changed, nothing re-run |
 | 11 Nov 2026, after the evaluation (exploratory) | `analysis/exploratory_controls.py`: every model on the matched controls from the stored records (§6.27) | Final-phase plan block D: undeclared analyses go into `result_exploratory.json`, labelled exploratory; reproduces the declared S3(a) values exactly |
+| 28 Dec 2026, wording only (no analysis run) | Header brought up to date; superseded entries marked (§6.1 twin, §6.18 recurrent mode); §6.26: reference of the 1.18 ratio, ungated P1 with τ_mem 40 ms, unscored DINOv2 rate-based networks, dated note on the control pairs; §6.27: what differs within each pair | Repository check before the final report. No number, setting or verdict changed |

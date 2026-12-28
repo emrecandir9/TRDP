@@ -20,9 +20,9 @@ report ([`../report/main.pdf`](../report/main.pdf)) summarises this work as expl
 | The repository's §5.2 criteria | 5 of 6 met (P1, P2, P3, S1, S2). S2 ratio UL/FB = 0.90 (H2: 0.96; human 0.77 [0.34, 1.78]) | §4 |
 | Matched controls, S3(a) | Fails, like H2-learned and the visible-area gate. The STDP attachment evidence tracks visible arm, not connection | §5 |
 | Is the context signal needed? | Yes: with the old 128-component front end, the DH ratio is 0.71 and S1 fails (ungated network: 0.66) | §6 |
-| Noise calibrated to the paper's trials | The paper's pooled mixed model gives 34–68 % false positives on null display comparisons. Under a calibrated paired test, 4 of 18 Fig. 2 / Table 3 effects hold; the model reproduces 3.88 of 4 and 12.7 of 14 nulls | §8 |
+| Noise calibrated to the paper's trials | The paper's pooled mixed model gives 34.5–67.5 % false positives on null display comparisons. Under a calibrated paired test, 4 of 18 Fig. 2 / Table 3 effects hold; the model reproduces 3.88 of 4 and 12.7 of 14 nulls | §8 |
 | Questionnaire as a second target | Ratings put UL with DH; MEPs put UL with FB. Individual ownership does not predict individual facilitation | §9 |
-| Foveated (hand-centred) input | Still fails both control pairs. Connection is linearly decodable (AUC 1.000), but no learner trained on the three paper displays picks it up | §10 |
+| Foveated (hand-centred) input | Still fails both control pairs. The two images of each pair can be told apart linearly (AUC 1.000), but no learner trained on the three paper displays picks it up | §10 |
 
 The open questions for discussion are listed in §11 of the report.
 
@@ -47,6 +47,7 @@ code/
     q_target.py                       questionnaire as a second target (report §9)
     timing.py                         timing helper
     fovea/                            foveated encoding (DESIGN.md + its hash, written before the runs)
+      common_fovea.py                 shared loading and foveation code
       e1_fovea.py, eval_fovea.py,
       probe_fovea.py, transfer_fovea.py
       out/                            foveated results (JSON)

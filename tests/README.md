@@ -1,7 +1,7 @@
 # tests/
 
-192 unit and regression tests. They need no dataset or GPU. Tests that use local data or the OSF
-files skip when those are absent. The closed-evaluation test skips by design after the freeze.
+192 unit and regression tests. The suite runs without the dataset or a GPU: tests that use local data, the OSF
+files or a GPU skip when those are absent. The closed-evaluation test skips by design after the freeze.
 
 ```sh
 python -m unittest discover -s tests

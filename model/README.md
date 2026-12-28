@@ -23,7 +23,8 @@ in the docs), and the held-out evaluation. The method and every intermediate res
 | `criteria.py` | Success criteria (spec §5.2), treatment of over-driven readouts, verdicts, necessity of the gate |
 | `run_evaluation.py` | The held-out evaluation: `freeze`, `simulate`, `score`; locked unless `config/freeze.json` matches |
 
-Order of a full run: `campaign.py`, `extend_curves.py` (then `--apply`), `fit_gate.py`, `gate2.py`,
+Order of a full run: `campaign.py`, `extend_curves.py` (then `--apply`; both again with
+`--population adm`), `learned_context.py extract`, `build` and `crossfit`, `fit_gate.py`, `gate2.py`,
 `run_evaluation.py freeze`, `simulate`, `score`. Most steps take `--shard/--shards` and `--claim`, so
 several GPUs can share the work without repeating a network. Outputs go to `output/model/` (local).
 The evaluation has been run and scored once; its result is in `docs/evaluation/`.

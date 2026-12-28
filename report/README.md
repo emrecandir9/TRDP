@@ -8,6 +8,7 @@ The final joint report, in the IEEE `ieeeconf` conference format.
 | `main.pdf` | Compiled report |
 | `ieeeconf.cls` | IEEE conference class used by `main.tex` |
 | `fig_*.py` | Scripts that draw the figures from the project's records (`fig_common.py` holds their shared style) |
+| `fig_overview.tex` | Source of the overview figure (TikZ): `tectonic fig_overview.tex`, then move the PDF to `figures/` |
 | `figures/` | The figures, as PDF (used by `main.tex`) and PNG |
 
 To rebuild, run from this folder with the repository's `.venv` active:

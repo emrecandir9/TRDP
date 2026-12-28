@@ -9,8 +9,8 @@ segmentation) and [`scripts/controls.py`](../scripts/controls.py) (controls). Ma
 
 The paper's three displays differ in more than body continuity: visible area, luminance,
 background and the amount of desk all change with them. The controls separate those factors.
-Each one changes a single property of the context while the hand and its index movement stay
-pixel-identical to the other conditions. Like the paper's upper-limb and detached-hand
+Each one is designed to vary one main property of the context while the hand and its index movement stay
+pixel-identical to the other conditions; what else differs is stated below. Like the paper's upper-limb and detached-hand
 displays, all controls are built from the same photographs; nothing is generated.
 
 ## Controls
@@ -36,9 +36,11 @@ middle-knuckle axis.
   cloth that hides the arm in the rubber-hand illusion, which the paper discusses. On black,
   the gap is background, so the wrist is genuinely missing. The band version is kept as the
   exploratory `occluded_wrist`.
-- **Matched pairs.** `hand_stub` and `hand_gap_stub` differ only in connection: their forearm
-  areas are equal (the gap segment's length is solved for, 0.91–1.07 P). `window_hand` and
-  `window_arm` differ only in whether the extra area is arm or desk: areas equal within 0.001%.
+- **Matched pairs.** `hand_stub` and `hand_gap_stub` differ in connection: their forearm
+  areas are equal (the gap segment's length is solved for, 0.91–1.07 P), but the segment's position
+  and its edges differ too. `window_hand` and
+  `window_arm` differ in whether the extra area is arm or desk (areas equal within 0.001%), so visible
+  forearm changes together with connection, and the two rectangles differ in shape.
 - **The hand is never altered.** Every edge (wrist ramp, gap, window border) sits at or below
   the silhouette's 2 px wrist ramp, so all opaque hand pixels and every pixel that changes
   between the static and movement frames are identical to the full-body image.

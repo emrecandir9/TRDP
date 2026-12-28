@@ -11,8 +11,9 @@ Matamala-Gomez et al. (2025) recorded motor-evoked potentials (MEPs) from the fi
 muscle while participants in virtual reality watched an index finger move. Facilitation appeared when the
 hand was connected to a full body or an upper limb, and was absent when the hand was detached.
 
-This project asks whether a spiking visuomotor model that receives only images of these displays
-reproduces that pattern, and what the model needs to do so.
+This project asks whether a spiking visuomotor model that receives frozen image features of these
+displays reproduces that pattern, and what the model needs to do so. The main model also receives a gate
+value computed from a segmentation mask of the forearm.
 
 ## What the project did
 
@@ -24,14 +25,14 @@ reproduces that pattern, and what the model needs to do so.
   computed from segmentation masks.
 - Fixed the analysis plan and success criteria in advance, hash-locked the code and inputs
   (`config/freeze.json`), and ran a single evaluation on held-out identities.
-- After the evaluation, ran exploratory analyses: the control displays, an unsupervised STDP model
+- After the evaluation, ran exploratory analyses: every model on the control displays, an STDP model
   (`experiments/`), and the statistics of the reference study's display comparisons.
 
 ## Main result
 
 The declared decision rule was met. On held-out identities, the gated network trained on full-body images
 showed an upper-limb effect of 0.91–0.96 of its full-body effect (human ratio 0.77 [0.34, 1.78]). This was
-the one prediction the design did not build in.
+the one main result that was neither built in nor already known from the checks before the evaluation.
 
 What the result does not show:
 
@@ -40,7 +41,8 @@ What the result does not show:
   detached-hand ratio was 0.66, above the human interval.
 - The paper's three displays cannot separate the accounts. Gates based on visible area, a learned
   attachment estimate or low-level salience meet the same criteria. Only the matched control displays
-  separate them, and no human data exist for those.
+  separate them, in exploratory comparisons with OpenCLIP that do not hold consistently with DINOv2, and no
+  human data exist for those displays.
 - The project does not claim that attachment explains the human pattern, or that a model readout is
   physiologically equivalent to an MEP.
 
@@ -59,7 +61,7 @@ every intermediate result is in [docs/model-method.md](docs/model-method.md).
 | `model/` | Trial simulator, network, training, gate fit, evaluation |
 | `report/` | Final report: LaTeX source, PDF, figures |
 | `scripts/` | Stimulus generation, review, validation, audit |
-| `tests/` | Unit and regression tests; no data or GPU needed |
+| `tests/` | Unit and regression tests; those that need local data or a GPU skip without them |
 
 Each folder has its own `README.md` with a file-by-file map.
 
@@ -96,10 +98,11 @@ python analysis/human_target.py          # human target
 python analysis/features.py              # image features (GPU)
 python analysis/baselines.py             # training-free baselines
 python model/campaign.py --seeds 0-9     # train and check one configuration (GPU)
-python model/extend_curves.py            # readout ranges, then --apply
+python model/extend_curves.py            # readout ranges, then --apply; repeat with --population adm
+python model/learned_context.py extract  # learned gates (GPU), then build and crossfit
 python model/fit_gate.py                 # gate fit on training identities
 python model/gate2.py predictions        # pre-evaluation checks
-python analysis/report_figures.py        # tables and figures from result.json
+python analysis/report_figures.py --result docs/evaluation/result.json --out docs/evaluation
 ```
 
 The held-out evaluation (`model/run_evaluation.py`) was run and scored once; its result is
