@@ -1,6 +1,7 @@
 # report/
 
-The final joint report, in the IEEE `ieeeconf` conference format.
+The final joint report, *Body Context and Motor Responses to a Seen Hand: Testing Frozen Image Encoders with a
+Spiking Network*, in the IEEE `ieeeconf` conference format.
 
 | File | Contents |
 | --- | --- |

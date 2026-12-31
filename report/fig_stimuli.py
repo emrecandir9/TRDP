@@ -1,4 +1,4 @@
-"""Figure 1 of the final report: one family's paper displays and the controls (rendered, not stored)."""
+"""Figure: one family's paper displays and the controls (rendered, not stored)."""
 import sys
 from pathlib import Path
 
@@ -48,10 +48,10 @@ def crop(a, box):
     return a[y0:y1, x0:x1]
 
 
-row1 = [(tiles['fb_static'], 'FB, static'), (tiles['fb_movement'], 'FB, movement'),
-        (tiles['ul_movement'], 'UL, movement'), (tiles['dh_movement'], 'DH, movement'),
-        (crop(full['static'], hand), 'Static, crop'), (crop(full['movement'], hand), 'Movement, crop')]
-row2 = [(crop(tiles['dhrect_movement'], ctx), 'DH rectangle'), (crop(tiles['hand_stub'], ctx), 'Hand stub'),
+row1 = [(tiles['fb_static'], 'Full body, static'), (tiles['fb_movement'], 'Full body, movement'),
+        (tiles['ul_movement'], 'Upper limb'), (tiles['dh_movement'], 'Detached hand'),
+        (crop(full['static'], hand), 'Crop, static'), (crop(full['movement'], hand), 'Crop, movement')]
+row2 = [(crop(tiles['dhrect_movement'], ctx), 'Rect. detached hand'), (crop(tiles['hand_stub'], ctx), 'Hand stub'),
         (crop(tiles['hand_gap_stub'], ctx), 'Gap stub'), (crop(tiles['window_arm'], ctx), 'Arm window'),
         (crop(tiles['window_hand'], ctx), 'Hand window'), (crop(tiles['scrambled'], ctx), 'Scrambled')]
 fig, axes = plt.subplots(2, 6, figsize=(PAGE, 2.75), gridspec_kw=dict(wspace=0.05, hspace=0.22))
@@ -61,7 +61,7 @@ for i, (ax, (a, label)) in enumerate(zip(axes.ravel(), row1 + row2)):
     ax.set_xticks([]); ax.set_yticks([])
     for sp in ax.spines.values():
         sp.set_visible(True); sp.set_color('#bdbdbd'); sp.set_linewidth(0.5)
-    ax.set_xlabel(f'({letters[i]}) {label}', fontsize=7, labelpad=2)
+    ax.set_xlabel(f'({letters[i]}) {label}', fontsize=6.5, labelpad=2)
 fig.savefig(OUT / 'fig_stimuli.pdf')
 fig.savefig(OUT / 'fig_stimuli.png', dpi=150)
 for k in tiles:
