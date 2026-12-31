@@ -21,7 +21,8 @@ plt.rcParams.update({
 })
 
 
-def interval(ax, y, est, lo, hi, color, marker='o', size=4.5, lw=1.4):
+def interval(ax, y, est, lo, hi, color, marker='o', size=3.6, lw=1.2):
     """Horizontal point estimate with a 95% interval."""
     ax.plot([lo, hi], [y, y], color=color, lw=lw, solid_capstyle='round', zorder=2)
-    ax.plot([est], [y], marker=marker, color=color, ms=size, mec='white', mew=0.8, zorder=3)
+    ax.plot([lo, hi], [y, y], '|', color=color, ms=3.5, mew=0.8, zorder=2)
+    ax.plot([est], [y], marker=marker, color=color, ms=size, mew=0, zorder=3)

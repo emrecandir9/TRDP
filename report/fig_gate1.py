@@ -10,8 +10,8 @@ OUT = Path(__file__).resolve().parent / 'figures'
 m = pd.read_csv(ROOT / 'output/baselines/movement_signal.csv')
 m = m[(m.measure == 'normalised') & (m.cohort == 'all') & (m.detached_hand == 'detached_hand_silhouette')]
 reps = [('lowlevel', 'Low-level statistics'), ('pixels64', 'Pixels (64 \u00d7 64)'),
-        ('dinov2_cls', 'DINOv2 summary token'), ('dinov2_patchmean', 'DINOv2 mean patch'),
-        ('openclip', 'OpenCLIP ViT-bigG-14')]
+        ('dinov2_cls', 'DINOv2 summary token'), ('dinov2_patchmean', 'DINOv2 patch mean'),
+        ('openclip', 'OpenCLIP')]
 disp = [('delta_FB', 'FB', BLUE, 'o'), ('delta_UL', 'UL', ORANGE, 's'), ('delta_DH', 'DH', AQUA, 'D')]
 fig, ax = plt.subplots(figsize=(COL, 2.1))
 for i, (rep, label) in enumerate(reps):
@@ -28,6 +28,6 @@ ax.set_xlim(left=0)
 ax.xaxis.grid(True, color=GRID, lw=0.5); ax.set_axisbelow(True)
 ax.tick_params(axis='y', length=0)
 for stat, short, color, marker in disp:
-    ax.plot([], [], marker=marker, color=color, ls='', ms=4, label=short)
+    ax.plot([], [], marker=marker, color=color, ls='', ms=4, label={'FB': 'Full body', 'UL': 'Upper limb', 'DH': 'Detached hand'}[short])
 ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False, handletextpad=0.2, columnspacing=1.2, borderaxespad=0.1)
 fig.savefig(OUT / 'fig_gate1.pdf'); fig.savefig(OUT / 'fig_gate1.png', dpi=200)

@@ -15,17 +15,17 @@
 \tikzset{s/.style={box=#1,text width=2.55cm,font=\scriptsize,minimum height=1.15cm}}
 \node[head,anchor=west] at (-.1,1.0) {(a) The model and the human experiment it is compared with};
 \node[pic] (m1) at (.5,0) {\im{fb}{1cm}};\node[pic] (m2) at (1.6,0) {\im{ul}{1cm}};\node[pic] (m3) at (2.7,0) {\im{dh}{1cm}};
-\node[lab] at (.5,-.72) {full body};\node[lab] at (1.6,-.72) {upper limb};\node[lab] at (2.7,-.72) {detached};
+\node[lab,align=center] at (.5,-.8) {full\\body};\node[lab,align=center] at (1.6,-.8) {upper\\limb};\node[lab,align=center] at (2.7,-.8) {detached\\hand};
 \node[box=model,text width=1.45cm] (e) at (4.75,0) {Frozen\\encoder};
 \node[box=model,text width=1.55cm] (v) at (6.85,0) {Visual layer\\{\scriptsize spiking}};
 \node[circle,draw=model!75,fill=model!7,inner sep=2.5pt] (g) at (8.5,0) {$\times g$};
-\node[box=model,text width=1.55cm] (p) at (10.2,0) {Motor pools\\{\scriptsize FDI, ADM}};
+\node[box=model,text width=1.55cm] (p) at (10.2,0) {Motor populations\\{\scriptsize FDI, ADM}};
 \node[box=model,text width=1.75cm] (r) at (12.6,0) {Pulse, count\\added spikes};
-\node[box=model,text width=4.5cm,font=\scriptsize,minimum height=.75cm] (c) at (8.5,-1.45) {\textbf{Context gate}: forearm continuity (main model), other cues, or none};
+\node[box=model,text width=4.5cm,font=\scriptsize,minimum height=.75cm] (c) at (8.5,-1.45) {\textbf{Gate}: hand connected to forearm (main model), other cues, or none};
 \node[box,text width=1.75cm,minimum height=1.05cm] (cmp) at (15.1,0) {\textbf{Compare}\\{\scriptsize signs, ratios}};
-\node[box=human,text width=3.2cm,font=\scriptsize,minimum height=.75cm] (h) at (15.1,-1.45) {\textbf{Human MEPs}, 32 participants (published data, reanalysed)};
+\node[box=human,text width=3.2cm,font=\scriptsize,minimum height=.75cm] (h) at (15.1,-1.45) {\textbf{Human MEPs}, 32 participants (public data, reanalyzed)};
 \foreach \a/\b in {m3/e,e/v,v/g,g/p,p/r,r/cmp,c/g} \draw[flow=model](\a)--(\b);
-\draw[flow=human](h)--(cmp);\draw[flow=model](1.6,-.95)|-(c.west);
+\draw[flow=human](h)--(cmp);\draw[model,line width=.5pt](0,-1.08)--(0,-1.18)--(3.2,-1.18)--(3.2,-1.08);\draw[flow=model](1.6,-1.18)|-(c.west);
 \node[head,anchor=west] at (-.1,-2.45) {(b) The steps of the study};
 \node[s=soft] (s1) at (1.35,-3.3) {\textbf{1. Stimuli}\\20 identities,\\matched controls};
 \node[s=human] (s2) at (4.7,-3.3) {\textbf{2. Human target}\\participants as unit};
@@ -34,7 +34,7 @@
 \node[s=model] (s5) at (14.75,-3.3) {\textbf{4b. Evaluation}\\held-out identities,\\scored once};
 \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5} \draw[flow](\a)--(\b);
 \draw[dashed,soft,line width=.7pt] (13.075,-2.55)--(13.075,-4.2);\node[lab,text=soft,anchor=north] at (13.075,-4.2) {criteria and code fixed};
-\node[box=expl,dashed,text width=9.6cm,font=\scriptsize,minimum height=.55cm] (s6) at (4.95,-4.6) {\textbf{5. Exploratory, afterwards}: controls for all models, STDP model, paper's statistics};
+\node[box=expl,dashed,text width=9.6cm,font=\scriptsize,minimum height=.55cm] (s6) at (4.95,-4.6) {\textbf{5. Exploratory, afterwards}: all models on the controls,\\STDP model, statistics of the reference study};
 \draw[flow,dashed](s5.south)--(14.75,-4.85)--(s6.east|-0,-4.85);
 \end{tikzpicture}
 \end{document}

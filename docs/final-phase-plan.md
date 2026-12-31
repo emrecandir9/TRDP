@@ -111,6 +111,9 @@ made from the real result (`docs/evaluation/`). Decision rule met. Next: block E
 `ieeeconf` format). The Markdown drafts of tasks A4–A6 (`report/project-report.md`, `report/paper.md`,
 `report/references.md`) were removed from `report/`; they remain in git history at commit `e0784fc`.
 
+**Progress, 31 December 2026.** The final report was shortened, checked again against the records and the cited
+papers, corrected and given its final title. The README and the documents were brought in line with it.
+
 | Dates | Task |
 | --- | --- |
 | 21–23 Dec | Fill the results sections of both reports from `result.json`; no new analysis |

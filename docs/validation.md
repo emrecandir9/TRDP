@@ -299,7 +299,9 @@ Further limits to carry into the report: the motor limits, the pooled motor popu
 criterion were set in five rounds on 24–25 October against full-body facilitation on unseen inner sources, so
 full-body facilitation is a calibrated property of the model, not a finding (F4); the movement frames are
 edited images accepted by one unblinded reviewer, so a network may respond to traces of the edit, which
-cannot bias a contrast between displays (they share the hand pixels) but limits what "movement" means (F11);
+limits what "movement" means (F11). Traces on the hand are the same in every display, but traces beside the
+finger are hidden where the background is black, so they could contribute to a contrast between displays; this
+was not tested (corrected 31 December 2026);
 the 20 networks of a seed share their initial weights, trial draws, noise and 17 of 18 training sources, so
 intervals describe generalisation over these images given nearly the same training set, and initialisations
 are crossed with sources although the bootstrap resamples them as nested (F12; Bengio & Grandvalet, 2004).

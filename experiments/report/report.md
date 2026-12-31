@@ -672,7 +672,7 @@ Open questions for the supervisor:
   outputs in `out/`. Foveated encoding: `replication_index/fovea/` (`DESIGN.md` and its hashes, `e1_fovea.py`,
   `eval_fovea.py`, `probe_fovea.py`, `transfer_fovea.py`; results in `fovea/out/`). Hand-centred views:
   `TRDP_index/TRDP/output/handview/` (Emre, baselines Addendum A).
-- Human trials: the authors' OSF deposit, <https://osf.io/473wg> (`MEPs_amplitude.csv`,
+- Human trials: the authors' OSF deposit, <https://osf.io/473wg/?view_only=c89faf2295bd4178a0446fab4027c1a5> (`MEPs_amplitude.csv`,
   `Embodiment_Quesionnaire.csv`); local copy `TRDP_index/osf_deposit/`.
 - Thumb replication: `snn-code/replication/out/`; report `snn-code/replication/report/report.pdf`.
 - This report: `TRDP_index/report/` (`report.md`, `figures.py`).
